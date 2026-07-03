@@ -1,0 +1,140 @@
+.exercise-notes-wrapper {
+    font-family: monospace;
+    font-size: 18px;
+    position: relative;
+    overflow-x: auto;
+    padding-left: 80px;
+    padding-right: 16px;
+}
+
+.exercise-notes-wrapper.preview-mode {
+    max-height: 220px;
+}
+
+.exercise-notes-wrapper span.note-span {
+    min-width: 32px;
+    text-align: center;
+    display: inline-block;
+}
+
+.exercise-notes-unit {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 640px) {
+    .exercise-notes-wrapper {
+        font-size: 14px;
+        padding-left: 60px;
+        padding-right: 8px;
+    }
+
+    .exercise-notes-wrapper span.note-span {
+        min-width: 26px;
+    }
+
+    .exercise-notes-unit {
+        gap: 3px;
+    }
+}
+
+.formatted-note-container {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    height: 1.5em;
+    justify-content: center;
+}
+
+.octave-dot-top {
+    position: absolute;
+    top: -0.70em;
+    font-size: 1em;
+    line-height: 1;
+    font-weight: bold;
+}
+
+.octave-dot-bottom {
+    position: absolute;
+    bottom: -0.30em;
+    font-size: 0.8em;
+    line-height: 1;
+    font-weight: bold;
+}
+
+.beat-group-container {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-bottom: 2px solid #333;
+    border-radius: 0 0 50% 50% / 0 0 14px 14px;
+    padding-bottom: 6px;
+    padding-left: 4px;
+    padding-right: 4px;
+    vertical-align: middle;
+}
+
+@media (max-width: 640px) {
+    .beat-group-container {
+        padding-bottom: 4px;
+        gap: 1px;
+    }
+}
+
+.generated-patterns-display {
+    width: 100%;
+}
+
+.regular-notes-display {
+    width: 100%;
+}
+
+.anchored-notes-display {
+    width: 100%;
+}
+
+.exercise-notes-labels-stack {
+    position: absolute;
+    left: -70px;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    width: 60px;
+    pointer-events: none;
+}
+
+.exercise-notes-label-mini {
+    font-size: 9px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    height: 14px;
+    line-height: 14px;
+    font-weight: 700;
+    font-family: sans-serif;
+    white-space: nowrap;
+}
+
+.exercise-notes-label-mini:nth-child(1) { height: 12px; margin-bottom: 1px; } /* Stroke */
+.exercise-notes-label-mini:nth-child(2) { height: 24px; color: #64748b; font-size: 10px; } /* Swar/Bol Primary */
+.exercise-notes-label-mini:nth-child(3) { height: 15px; } /* Tabla */
+.exercise-notes-label-mini:nth-child(4) { height: 15px; } /* Pakhawaj */
+.exercise-notes-label-mini:nth-child(5) { height: 15px; } /* Mridangam */
+.exercise-notes-label-mini:nth-child(6) { height: 15px; } /* Layakari */
+.exercise-notes-label-mini:nth-child(7) { height: 14px; } /* Finger */
+
+@media (max-width: 640px) {
+    .exercise-notes-labels-stack {
+        left: -55px;
+        width: 50px;
+    }
+    .exercise-notes-label-mini {
+        font-size: 8px;
+    }
+}

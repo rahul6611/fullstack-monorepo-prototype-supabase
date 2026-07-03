@@ -1,0 +1,327 @@
+.manage-content-page-container {
+  height: 100%;
+  min-height: calc(100vh - 100px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  width: 100%;
+}
+
+.manage-content-wrapper {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 1.5rem 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+}
+
+.page-title {
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #1a1a1a;
+}
+
+.page-description {
+  color: #666;
+  margin-bottom: 1.5rem;
+  font-size: 0.95rem;
+}
+
+.message {
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.message.success {
+  background-color: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+
+.message.error {
+  background-color: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+}
+
+.form-section {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  flex-shrink: 0;
+}
+
+.section-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  color: #1a1a1a;
+  border-bottom: 2px solid #f0f0f0;
+  padding-bottom: 0.5rem;
+}
+
+.checkbox-group,
+.radio-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.checkbox-label,
+.radio-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background: #fafafa;
+  transition: all 0.2s ease;
+  font-size: 0.9rem;
+  user-select: none;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.checkbox-label:hover,
+.radio-label:hover {
+  background: #f0f0f0;
+  border-color: #d0d0d0;
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: #4a90e2;
+}
+
+.music-styles-selector .radio-label input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.music-styles-selector .radio-label {
+  position: relative;
+  padding-left: 32px !important;
+}
+
+.music-styles-selector .radio-label::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  border: 2px solid #ccc;
+  border-radius: 50%;
+  background: #fff;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+
+.music-styles-selector .radio-label::after {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4a90e2;
+  transition: transform 0.2s ease;
+}
+
+.music-styles-selector .radio-label:has(input[type="radio"]:checked)::before {
+  border-color: #4a90e2;
+}
+
+.music-styles-selector .radio-label:has(input[type="radio"]:checked)::after {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.checkbox-label input[type="checkbox"]:checked+span {
+  font-weight: 600;
+  color: #4a90e2;
+}
+
+.music-styles-selector .radio-label span {
+  margin-left: 0;
+}
+
+.music-styles-selector .radio-label:has(input[type="radio"]:checked) span {
+  font-weight: 600;
+  color: #4a90e2;
+}
+
+.checkbox-label:has(input[type="checkbox"]:checked),
+.music-styles-selector .radio-label:has(input[type="radio"]:checked) {
+  background: #e8f4fd;
+  border-color: #4a90e2;
+}
+
+.style-category-group {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  background: #f9f9f9;
+  border-radius: 8px;
+  border: 1px solid #e8e8e8;
+}
+
+.style-category-group:last-child {
+  margin-bottom: 0;
+}
+
+.style-label {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.sub-category-group {
+  margin-top: 0.75rem;
+  margin-left: 0.75rem;
+  padding: 0.875rem;
+  background: #fff;
+  border-radius: 6px;
+  border: 1px solid #e8e8e8;
+}
+
+.sub-category-group .checkbox-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  column-gap: 0.75rem;
+  row-gap: 0.5rem;
+}
+
+.sub-category-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.category-type-label {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #555;
+  margin-bottom: 0.75rem;
+}
+
+.form-actions {
+  margin-top: 1rem;
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 1rem;
+  border-top: 1px solid #e0e0e0;
+  flex-shrink: 0;
+}
+
+.save-button {
+  background: #4a90e2;
+  color: #fff;
+  border: none;
+  padding: 0.875rem 2rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(74, 144, 226, 0.2);
+}
+
+.save-button:hover:not(:disabled) {
+  background: #357abd;
+  box-shadow: 0 4px 8px rgba(74, 144, 226, 0.3);
+  transform: translateY(-1px);
+}
+
+.save-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.save-button:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+@media (min-width: 1024px) {
+
+  .checkbox-group,
+  .radio-group {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+@media (min-width: 1400px) {
+
+  .checkbox-group,
+  .radio-group {
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  }
+
+  .manage-content-wrapper {
+    padding: 2rem 0;
+  }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .manage-content-wrapper {
+    padding: 1rem 0;
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+  }
+
+  .form-section {
+    padding: 1rem;
+  }
+
+  .checkbox-group,
+  .radio-group {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .checkbox-label,
+  .radio-label {
+    width: 100%;
+    white-space: normal;
+  }
+
+  .sub-category-group {
+    margin-left: 0;
+  }
+
+  .save-button {
+    width: 100%;
+    padding: 1rem;
+  }
+}

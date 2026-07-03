@@ -1,0 +1,188 @@
+.delete-confirmation-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2147483647 !important;
+    backdrop-filter: blur(4px);
+    animation: fadeIn 0.2s ease-out;
+}
+
+.delete-confirmation-modal-content {
+    background: white;
+    width: 90%;
+    max-width: 400px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: #333;
+    overflow: hidden;
+    animation: slideIn 0.2s ease-out;
+}
+
+.delete-confirmation-modal-header {
+    padding: 20px 24px 10px;
+}
+
+.delete-confirmation-modal-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 0;
+}
+
+.delete-confirmation-modal-body {
+    padding: 0 24px 24px;
+    font-size: 14px;
+    color: #666;
+    line-height: 1.5;
+}
+
+.delete-confirmation-modal-item-name {
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
+.delete-confirmation-modal-footer {
+    padding: 16px 24px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    background-color: #f9fafb;
+    border-top: 1px solid #e5e7eb;
+}
+
+.btn-modal-cancel {
+    background: white;
+    border: 1px solid #d1d5db;
+    color: #374151;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 8px 16px;
+    border-radius: 6px;
+    transition: all 0.2s;
+}
+
+.btn-modal-cancel:hover {
+    background-color: #f3f4f6;
+    border-color: #9ca3af;
+}
+
+.btn-modal-delete {
+    background-color: #dc2626;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-modal-delete:hover {
+    background-color: #b91c1c;
+}
+
+.btn-modal-delete:disabled {
+    opacity: 0.7;
+    cursor: default;
+}
+
+.btn-modal-delete--loading {
+    position: relative;
+}
+
+.btn-modal-delete--loading::after {
+    content: '';
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-left: 8px;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, 0.7);
+    border-top-color: rgba(255, 255, 255, 1);
+    animation: btn-spinner 0.7s linear infinite;
+    vertical-align: -2px;
+}
+
+@keyframes btn-spinner {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateY(10px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@media (max-width: 768px) {
+    .delete-confirmation-modal-content {
+        width: 90%;
+        max-width: 90%;
+    }
+
+    .delete-confirmation-modal-title {
+        font-size: 1.1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .delete-confirmation-modal-content {
+        width: 95%;
+        max-width: 95%;
+        margin: 0 16px;
+    }
+
+    .delete-confirmation-modal-footer {
+        flex-direction: column-reverse;
+        gap: 8px;
+    }
+
+    .btn-modal-cancel,
+    .btn-modal-delete {
+        width: 100%;
+        padding: 12px;
+        text-align: center;
+        font-size: 16px;
+    }
+
+    .delete-confirmation-modal-header {
+        padding: 16px 20px 8px;
+    }
+
+    .delete-confirmation-modal-body {
+        padding: 0 20px 20px;
+    }
+}

@@ -1,0 +1,225 @@
+/* Exercise Detail Container */
+.exercise-detail-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 0;
+}
+
+/* Exercise Info Section */
+.exercise-info-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.exercise-info-card,
+.exercise-description-card,
+.exercise-instructions-card,
+.exercise-content-card {
+  background-color: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.exercise-info-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin: 0 0 16px 0;
+}
+
+.exercise-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.info-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #999;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.info-value {
+  font-size: 16px;
+  font-weight: 500;
+  color: #333;
+}
+
+.exercise-description-card p,
+.exercise-instructions-card p {
+  margin: 0;
+  color: #666;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Notation Pattern Section */
+.notation-pattern-section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  background-color: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.notation-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.notation-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #333;
+  margin: 0;
+}
+
+.notation-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notation-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.notation-cell {
+  background-color: #f5f5f5;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  cursor: pointer;
+  transition: all 0.2s;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.notation-cell:hover {
+  background-color: #f0f0f0;
+  border-color: #d0d0d0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  transform: translateY(-1px);
+}
+
+.notation-cell:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.notation-divider {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px 0;
+  border-top: 1px solid #e0e0e0;
+  border-bottom: 1px solid #e0e0e0;
+  margin: 8px 0;
+}
+
+.notation-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #999;
+  font-style: italic;
+}
+
+/* Pattern Examples Grid */
+.pattern-examples-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+/* Exercise Content Section */
+.exercise-content-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.exercise-content-card p {
+  margin: 0;
+  color: #666;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .exercise-detail-container {
+    gap: 16px;
+  }
+
+  .exercise-info-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .notation-pattern-section {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .notation-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .notation-cell {
+    min-height: 50px;
+    padding: 12px;
+    font-size: 13px;
+  }
+
+  .notation-title {
+    font-size: 18px;
+  }
+
+  .pattern-examples-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .exercise-info-card,
+  .exercise-description-card,
+  .exercise-instructions-card,
+  .exercise-content-card {
+    padding: 16px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .notation-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1025px) {
+  .notation-row {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

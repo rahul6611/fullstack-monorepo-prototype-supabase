@@ -1,0 +1,44 @@
+.student-link-manager {
+  margin-top: 16px;
+  padding: 16px;
+  background-color: #f9f9f9;
+  border-radius: 8px;
+  border: 1px solid #e0e0e0;
+}
+
+.students-list {
+  max-height: 400px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.students-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.students-list::-webkit-scrollbar-thumb {
+  background: #ddd;
+  border-radius: 3px;
+}
+
+.students-list::-webkit-scrollbar-thumb:hover {
+  background: #bbb;
+}
+
+.student-item {
+  transition: background-color 0.2s;
+}
+
+.student-item:hover {
+  background-color: #f5f5f5 !important;
+}
+
+.error-message {
+  padding: 8px 12px;
+  background-color: #fee;
+  color: #c33;
+  border-radius: 4px;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+

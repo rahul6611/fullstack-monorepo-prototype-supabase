@@ -1,0 +1,12 @@
+node_modules
+dist
+build
+.turbo
+.expo
+*.log
+.env
+.env.local
+.DS_Store
+Thumbs.db
+out
+release

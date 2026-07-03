@@ -1,0 +1,610 @@
+/* Base Container */
+.raag-detail {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #fff;
+    color: #111;
+    font-family: "Inter", sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  
+  /* Content Area */
+  .raag-content {
+    padding: clamp(0.8rem, 3vw, 1.5rem);
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    max-width: 1200px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+  
+  /* Title and Typography */
+  .raag-title {
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    word-wrap: break-word;
+  }
+  
+  .raag-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  
+  .tag {
+    background: #f0f0f0;
+    color: #555;
+    font-size: clamp(0.75rem, 2vw, 0.85rem);
+    padding: 0.3rem 0.8rem;
+    border-radius: 1rem;
+    white-space: nowrap;
+  }
+  
+  .raag-desc {
+    font-size: clamp(0.85rem, 2.5vw, 0.95rem);
+    color: #555;
+    margin-bottom: 1.5rem;
+    line-height: 1.6;
+  }
+  
+  /* Section Styling */
+  .raag-section {
+    margin-bottom: 2rem;
+  }
+  
+  .section-title {
+    font-size: clamp(1.1rem, 3vw, 1.3rem);
+    font-weight: 600;
+    /* margin-bottom: 1rem; */
+    color: #222;
+  }
+  
+  /* Raag Info Table */
+  .raag-info-section {
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 1.2rem 0 1.5rem;
+    overflow-x: auto;
+  }
+  
+  .raag-info-table {
+    width: 100%;
+    min-width: 300px;
+    border-collapse: collapse;
+    background: #fff;
+  }
+  
+  .raag-info-table th,
+  .raag-info-table td {
+    border: 1px solid #e2e2e2;
+    text-align: left;
+    padding: clamp(0.6rem, 2vw, 0.85rem);
+    font-size: clamp(0.8rem, 2vw, 0.9rem);
+    vertical-align: top;
+  }
+  
+  .raag-info-table th {
+    width: 30%;
+    min-width: 100px;
+    background: #fafafa;
+    font-weight: 600;
+    color: #333;
+  }
+  
+  .raag-info-table td {
+    color: #444;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  
+  /* Rounded corners for info table */
+  .raag-info-table tr:first-child th:first-child {
+    border-top-left-radius: 10px;
+  }
+  .raag-info-table tr:first-child td:last-child {
+    border-top-right-radius: 10px;
+  }
+  .raag-info-table tr:last-child th:first-child {
+    border-bottom-left-radius: 10px;
+  }
+  .raag-info-table tr:last-child td:last-child {
+    border-bottom-right-radius: 10px;
+  }
+  
+  /* Aalap Section */
+  .raag-aalap-section {
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 1rem 0 1.5rem;
+    overflow-x: auto;
+  }
+  
+  .raag-aalap-table {
+    width: 100%;
+    min-width: 300px;
+    border-collapse: collapse;
+    background: #fff;
+  }
+  
+  .raag-aalap-table th,
+  .raag-aalap-table td {
+    border: 1px solid #e2e2e2;
+    text-align: left;
+    padding: clamp(0.6rem, 2vw, 0.85rem);
+    font-size: clamp(0.8rem, 2vw, 0.9rem);
+    vertical-align: top;
+  }
+  
+  .raag-aalap-table th {
+    width: 25%;
+    min-width: 80px;
+    background: #fafafa;
+    font-weight: 600;
+    color: #333;
+  }
+  
+  .raag-aalap-table td {
+    color: #444;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  
+  .aalap-line + .aalap-line {
+    margin-top: 0.5rem;
+  }
+  
+  /* Rounded corners for aalap table */
+  .raag-aalap-table tr:first-child th:first-child {
+    border-top-left-radius: 10px;
+  }
+  .raag-aalap-table tr:first-child td:last-child {
+    border-top-right-radius: 10px;
+  }
+  .raag-aalap-table tr:last-child th:first-child {
+    border-bottom-left-radius: 10px;
+  }
+  .raag-aalap-table tr:last-child td:last-child {
+    border-bottom-right-radius: 10px;
+  }
+  
+  /* Upload Section */
+  .upload-section {
+    margin: 1.5rem 0 2rem;
+  }
+  
+  .upload-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  
+  .upload-title {
+    font-size: clamp(0.95rem, 2.5vw, 1.1rem);
+    font-weight: 600;
+    color: #333;
+    margin: 0;
+  }
+  
+  .upload-file-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  
+  .upload-filename {
+    font-size: clamp(0.85rem, 2vw, 0.95rem);
+    color: #666;
+    font-weight: 400;
+    word-break: break-all;
+  }
+  
+  .delete-icon-btn {
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: #999;
+    padding: 0.3rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s;
+    flex-shrink: 0;
+  }
+  
+  .delete-icon-btn:hover {
+    color: #dc3545;
+  }
+  
+  .upload-item {
+    margin-bottom: 1.5rem;
+  }
+  
+  .upload-item:last-child {
+    margin-bottom: 0;
+  }
+  
+  /* Audio Player Container */
+  .audio-player-container {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.6rem, 2vw, 1rem);
+    background: #f5f5f5;
+    padding: clamp(0.8rem, 2vw, 1.2rem);
+    border-radius: 12px;
+  }
+  
+  .audio-play-btn {
+    border: none;
+    background: #2c2c2c;
+    color: #fff;
+    width: clamp(40px, 10vw, 48px);
+    height: clamp(40px, 10vw, 48px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+    padding-left: 3px;
+  }
+  
+  .audio-play-btn:hover {
+    background: #3a3a3a;
+  }
+  
+  .audio-play-btn:active {
+    background: #1a1a1a;
+  }
+  
+  .audio-waveform {
+    flex: 1;
+    height: clamp(30px, 8vw, 40px);
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    min-width: 100px;
+  }
+  
+  .waveform-svg {
+    width: 100%;
+    height: 100%;
+  }
+  
+  .audio-duration {
+    font-size: clamp(0.8rem, 2vw, 0.9rem);
+    color: #666;
+    font-weight: 500;
+    min-width: 40px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  
+  /* Notation Grid Container */
+  .notation-grid-container {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: clamp(400px, 60vh, 600px);
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    margin: 1rem 0 1.5rem;
+    background: #fff;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  
+  .notation-grid-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 600px;
+  }
+  
+  .notation-grid-table thead {
+    position: sticky;
+    top: 0;
+    background: #f8f8f8;
+    z-index: 10;
+  }
+  
+  .notation-grid-table th,
+  .notation-grid-table td {
+    border: 1px solid #e2e2e2;
+    text-align: center;
+    padding: clamp(0.4rem, 1.5vw, 0.7rem);
+    font-size: clamp(0.75rem, 2vw, 0.85rem);
+    white-space: nowrap;
+  }
+  
+  .notation-grid-table th {
+    font-weight: 600;
+    color: #333;
+  }
+  
+  /* Alternating column backgrounds */
+  .notation-grid-table .gray-col {
+    background: #f5f5f5;
+  }
+  
+  .notation-grid-table .white-col {
+    background: #fff;
+  }
+  
+  .notation-grid-table .beat-label,
+  .notation-grid-table .row-label {
+    font-weight: 600;
+    background: #fafafa !important;
+    text-align: left;
+    padding-left: clamp(0.6rem, 2vw, 1rem);
+    position: sticky;
+    left: 0;
+    z-index: 5;
+    min-width: 80px;
+  }
+  
+  .notation-grid-table thead .beat-label {
+    z-index: 15;
+  }
+  
+  .notation-grid-table .spacer-row td {
+    height: 0.5rem;
+    padding: 0;
+    border: none;
+    background: #fafafa !important;
+  }
+  
+  /* Scrollbar Styling */
+  .notation-grid-container::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  
+  .notation-grid-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+  }
+  
+  .notation-grid-container::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 10px;
+  }
+  
+  .notation-grid-container::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+  }
+  
+  /* ===== RESPONSIVE BREAKPOINTS ===== */
+  
+  /* Large Desktop (1400px and above) */
+  @media (min-width: 1400px) {
+    .raag-content {
+      max-width: 1400px;
+    }
+  
+    .notation-grid-container {
+      max-height: 700px;
+    }
+  }
+  
+  /* Desktop/Laptop (1024px - 1399px) */
+  @media (min-width: 1024px) and (max-width: 1399px) {
+    .raag-content {
+      max-width: 1100px;
+    }
+  }
+  
+  /* Tablet (768px - 1023px) */
+  @media (max-width: 1023px) {
+    .raag-content {
+      padding: 1.2rem;
+    }
+  
+    .raag-info-table th {
+      width: 35%;
+    }
+  
+    .raag-aalap-table th {
+      width: 30%;
+    }
+  
+    .notation-grid-container {
+      max-height: 50vh;
+    }
+  
+    .notation-grid-table {
+      min-width: 500px;
+    }
+  
+    .notation-grid-table .beat-label,
+    .notation-grid-table .row-label {
+      min-width: 70px;
+    }
+  }
+  
+  /* Mobile Large (600px - 767px) */
+  @media (max-width: 767px) {
+    .raag-content {
+      padding: 1rem;
+    }
+  
+    .upload-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.8rem;
+    }
+  
+    .audio-player-container {
+      padding: 0.9rem;
+      gap: 0.7rem;
+    }
+  
+    .notation-grid-container {
+      max-height: 400px;
+    }
+  
+    .notation-grid-table {
+      min-width: 480px;
+    }
+  
+    .notation-grid-table th,
+    .notation-grid-table td {
+      padding: 0.5rem 0.6rem;
+    }
+  
+    .notation-grid-table .beat-label,
+    .notation-grid-table .row-label {
+      min-width: 65px;
+    }
+  
+    .raag-info-table th {
+      width: 38%;
+    }
+  
+    .raag-aalap-table th {
+      width: 33%;
+    }
+  }
+  
+  /* Mobile Medium (480px - 599px) */
+  @media (max-width: 599px) {
+    .raag-content {
+      padding: 0.9rem;
+    }
+  
+    .raag-title {
+      font-size: 1.5rem;
+    }
+  
+    .tag {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.65rem;
+    }
+  
+    .audio-play-btn {
+      width: 42px;
+      height: 42px;
+    }
+  
+    .notation-grid-table {
+      min-width: 450px;
+    }
+  
+    .notation-grid-table th,
+    .notation-grid-table td {
+      padding: 0.45rem 0.55rem;
+      font-size: 0.78rem;
+    }
+  
+    .notation-grid-table .beat-label,
+    .notation-grid-table .row-label {
+      min-width: 60px;
+      padding-left: 0.7rem;
+    }
+  
+    .raag-info-table th {
+      width: 40%;
+    }
+  
+    .raag-aalap-table th {
+      width: 35%;
+    }
+  }
+  
+  /* Mobile Small (320px - 479px) */
+  @media (max-width: 479px) {
+    .raag-content {
+      padding: 0.7rem;
+    }
+  
+    .raag-title {
+      font-size: 1.35rem;
+    }
+  
+    .section-title {
+      font-size: 1.1rem;
+    }
+  
+    .tag {
+      font-size: 0.7rem;
+      padding: 0.22rem 0.6rem;
+    }
+  
+    .audio-play-btn {
+      width: 38px;
+      height: 38px;
+    }
+  
+    .audio-play-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+  
+    .audio-duration {
+      min-width: 38px;
+      font-size: 0.8rem;
+    }
+  
+    .notation-grid-container {
+      max-height: 350px;
+    }
+  
+    .notation-grid-table {
+      min-width: 400px;
+    }
+  
+    .notation-grid-table th,
+    .notation-grid-table td {
+      padding: 0.38rem 0.45rem;
+      font-size: 0.72rem;
+    }
+  
+    .notation-grid-table .beat-label,
+    .notation-grid-table .row-label {
+      min-width: 52px;
+      padding-left: 0.55rem;
+    }
+  
+    .raag-info-table th,
+    .raag-aalap-table th {
+      font-size: 0.8rem;
+    }
+  
+    .raag-info-table td,
+    .raag-aalap-table td {
+      font-size: 0.8rem;
+    }
+  }
+  
+  /* Extra Small Mobile (< 320px) */
+  @media (max-width: 319px) {
+    .raag-content {
+      padding: 0.5rem;
+    }
+  
+    .notation-grid-table {
+      min-width: 350px;
+    }
+  
+    .notation-grid-table th,
+    .notation-grid-table td {
+      padding: 0.3rem 0.4rem;
+      font-size: 0.68rem;
+    }
+  }
+  

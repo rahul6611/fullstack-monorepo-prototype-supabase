@@ -1,0 +1,129 @@
+.app {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background-color: #f5f5f5;
+}
+
+.loading-spinner {
+  font-size: 18px;
+  color: #666;
+}
+
+.scroll-to-top {
+  position: fixed;
+  --stt-size: 44px;
+  right: 16px;
+  bottom: 88px;
+  width: var(--stt-size);
+  height: var(--stt-size);
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: #1b5e20;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  z-index: 1000;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease, background-color 160ms ease;
+}
+
+.scroll-to-top svg {
+  width: calc(var(--stt-size) * 0.58);
+  height: calc(var(--stt-size) * 0.58);
+}
+
+.scroll-to-top.visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.scroll-to-top:hover {
+  background: #155016;
+}
+
+.scroll-to-top:focus {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(27, 94, 32, 0.22), 0 10px 24px rgba(0, 0, 0, 0.18);
+}
+
+
+@media (min-width: 768px) {
+  .scroll-to-top {
+    --stt-size: 48px;
+    right: 18px;
+    bottom: 96px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .scroll-to-top {
+    --stt-size: 52px;
+    right: 24px;
+    bottom: 24px;
+  }
+}
+@media (min-width: 1440px) {
+  .scroll-to-top {
+    --stt-size: 56px;
+    right: 32px;
+    bottom: 32px;
+  }
+}
+
+.nav-bar {
+  display: flex;
+  gap: 12px;
+  padding: 16px 24px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e0e0e0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.nav-button {
+  padding: 8px 16px;
+  border: 1px solid #ddd;
+  background: white;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #666;
+  transition: all 0.2s;
+}
+
+.nav-button:hover {
+  background-color: #f5f5f5;
+}
+
+.nav-button.active {
+  background-color: #646cff;
+  color: white;
+  border-color: #646cff;
+}
+
+.nav-button.logout {
+  margin-left: auto;
+  color: #c33;
+  border-color: #c33;
+}
+
+.nav-button.logout:hover {
+  background-color: #fee;
+}

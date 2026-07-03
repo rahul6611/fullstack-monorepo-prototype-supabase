@@ -1,0 +1,143 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #333;
+  background-color: #ffffff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  overflow-x: hidden !important;
+  width: 100%;
+  max-width: 100%;
+  position: relative;
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  overflow-x: hidden !important;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  position: relative;
+}
+
+#root {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden !important;
+  box-sizing: border-box;
+  position: relative;
+}
+
+img,
+video,
+iframe,
+canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+table {
+  max-width: 100%;
+}
+
+[style*="left: -"],
+[style*="right: -"] {
+  contain: layout;
+}
+
+button {
+  font-family: inherit;
+}
+
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  font-family: inherit;
+  font-size: 16px;
+  touch-action: manipulation;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+@media (max-width: 767px) {
+
+  html,
+  body,
+  #root {
+    overflow-x: hidden !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    position: relative;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .main-layout,
+  .app,
+  .layout-body,
+  .layout-content,
+  .app-container,
+  .main-content {
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
+  .notation-grid-container,
+  [class*="scroll"],
+  [class*="table-container"],
+  [class*="grid-container"] {
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  [class*="fixed"],
+  [class*="absolute"] {
+    max-width: 100vw;
+  }
+
+  input,
+  textarea,
+  select,
+  .form-control,
+  [class*="input"],
+  [class*="select"],
+  [class*="form-control"],
+  [class*="Styled"] {
+    font-size: 16px !important;
+    line-height: normal !important;
+  }
+}

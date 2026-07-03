@@ -1,0 +1,306 @@
+/* Base Container */
+.song-detail {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  background: #fff;
+  color: #111;
+  font-family: "Inter", sans-serif;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Content Area */
+.song-content {
+  padding: clamp(0.8rem, 3vw, 1.5rem);
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-width: 1200px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* Title and Typography */
+.song-title {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  word-wrap: break-word;
+  color: #333;
+}
+
+.song-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.song-tags .tag {
+  background: #f0f0f0;
+  color: #666;
+  font-size: clamp(0.75rem, 2vw, 0.85rem);
+  padding: 0.3rem 0.8rem;
+  border-radius: 1rem;
+  white-space: nowrap;
+}
+
+.song-desc {
+  font-size: clamp(0.85rem, 2.5vw, 0.95rem);
+  color: #555;
+  margin-bottom: 1.5rem;
+  line-height: 1.6;
+}
+
+/* Section Styling */
+.song-section {
+  margin-bottom: 2rem;
+}
+
+/* Notation Grid Container */
+.notation-grid-container {
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: clamp(400px, 60vh, 600px);
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  margin: 1rem 0 1.5rem;
+  background: #fff;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.notation-grid-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 600px;
+}
+
+.notation-grid-table thead {
+  position: sticky;
+  top: 0;
+  background: #f8f8f8;
+  z-index: 10;
+}
+
+.notation-grid-table th,
+.notation-grid-table td {
+  border: 1px solid #e2e2e2;
+  text-align: center;
+  padding: clamp(0.4rem, 1.5vw, 0.7rem);
+  font-size: clamp(0.75rem, 2vw, 0.85rem);
+  white-space: nowrap;
+}
+
+.notation-grid-table th {
+  font-weight: 600;
+  color: #333;
+}
+
+/* Alternating column backgrounds */
+.notation-grid-table .gray-col {
+  background: #f5f5f5;
+}
+
+.notation-grid-table .white-col {
+  background: #fff;
+}
+
+.notation-grid-table .beat-label,
+.notation-grid-table .row-label {
+  font-weight: 600;
+  background: #fafafa !important;
+  text-align: left;
+  padding-left: clamp(0.6rem, 2vw, 1rem);
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  min-width: 80px;
+}
+
+.notation-grid-table thead .beat-label {
+  z-index: 15;
+}
+
+.notation-grid-table .spacer-row td {
+  height: 0.5rem;
+  padding: 0;
+  border: none;
+  background: #fafafa !important;
+}
+
+/* Scrollbar Styling */
+.notation-grid-container::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.notation-grid-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.notation-grid-container::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 10px;
+}
+
+.notation-grid-container::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* ===== RESPONSIVE BREAKPOINTS ===== */
+
+/* Large Desktop (1400px and above) */
+@media (min-width: 1400px) {
+  .song-content {
+    max-width: 1400px;
+  }
+
+  .notation-grid-container {
+    max-height: 700px;
+  }
+}
+
+/* Desktop/Laptop (1024px - 1399px) */
+@media (min-width: 1024px) and (max-width: 1399px) {
+  .song-content {
+    max-width: 1100px;
+  }
+}
+
+/* Tablet (768px - 1023px) */
+@media (max-width: 1023px) {
+  .song-content {
+    padding: 1.2rem;
+  }
+
+  .notation-grid-container {
+    max-height: 50vh;
+  }
+
+  .notation-grid-table {
+    min-width: 500px;
+  }
+
+  .notation-grid-table .beat-label,
+  .notation-grid-table .row-label {
+    min-width: 70px;
+  }
+}
+
+/* Mobile Large (600px - 767px) */
+@media (max-width: 767px) {
+  .song-content {
+    padding: 1rem;
+  }
+
+  .notation-grid-container {
+    max-height: 400px;
+  }
+
+  .notation-grid-table {
+    min-width: 480px;
+  }
+
+  .notation-grid-table th,
+  .notation-grid-table td {
+    padding: 0.5rem 0.6rem;
+  }
+
+  .notation-grid-table .beat-label,
+  .notation-grid-table .row-label {
+    min-width: 65px;
+  }
+}
+
+/* Mobile Medium (480px - 599px) */
+@media (max-width: 599px) {
+  .song-content {
+    padding: 0.9rem;
+  }
+
+  .song-title {
+    font-size: 1.5rem;
+  }
+
+  .song-tags .tag {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.65rem;
+  }
+
+  .notation-grid-table {
+    min-width: 450px;
+  }
+
+  .notation-grid-table th,
+  .notation-grid-table td {
+    padding: 0.45rem 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  .notation-grid-table .beat-label,
+  .notation-grid-table .row-label {
+    min-width: 60px;
+    padding-left: 0.7rem;
+  }
+}
+
+/* Mobile Small (320px - 479px) */
+@media (max-width: 479px) {
+  .song-content {
+    padding: 0.7rem;
+  }
+
+  .song-title {
+    font-size: 1.35rem;
+  }
+
+  .song-tags .tag {
+    font-size: 0.7rem;
+    padding: 0.22rem 0.6rem;
+  }
+
+  .notation-grid-container {
+    max-height: 350px;
+  }
+
+  .notation-grid-table {
+    min-width: 400px;
+  }
+
+  .notation-grid-table th,
+  .notation-grid-table td {
+    padding: 0.38rem 0.45rem;
+    font-size: 0.72rem;
+  }
+
+  .notation-grid-table .beat-label,
+  .notation-grid-table .row-label {
+    min-width: 52px;
+    padding-left: 0.55rem;
+  }
+}
+
+/* Extra Small Mobile (< 320px) */
+@media (max-width: 319px) {
+  .song-content {
+    padding: 0.5rem;
+  }
+
+  .notation-grid-table {
+    min-width: 350px;
+  }
+
+  .notation-grid-table th,
+  .notation-grid-table td {
+    padding: 0.3rem 0.4rem;
+    font-size: 0.68rem;
+  }
+}

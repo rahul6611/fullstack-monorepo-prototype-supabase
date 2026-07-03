@@ -1,0 +1,63 @@
+.simple-rte {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.simple-rte-toolbar {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+}
+
+.simple-rte-toolbar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #374151;
+  cursor: pointer;
+}
+
+.simple-rte-toolbar button:hover {
+  background: #e5e7eb;
+}
+
+.simple-rte-toolbar-divider {
+  width: 1px;
+  height: 20px;
+  background: #e5e7eb;
+  margin: 0 4px;
+  align-self: center;
+}
+
+.simple-rte-editor {
+  min-height: 100px;
+  padding: 12px;
+  font-size: 15px;
+  line-height: 1.6;
+  outline: none;
+}
+
+.simple-rte-editor:empty::before {
+  content: attr(data-placeholder);
+  color: #9ca3af;
+  pointer-events: none;
+}
+
+.simple-rte-editor ul,
+.simple-rte-editor ol {
+  margin: 8px 0;
+  padding-left: 24px;
+}
+
+.simple-rte-editor ol {
+  list-style-type: decimal;
+}

@@ -1,0 +1,169 @@
+.users-table-container {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.table-title {
+  font-size: 28px;
+  font-weight: 600;
+  margin-bottom: 24px;
+  color: #333;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 800px;
+}
+
+.users-table thead {
+  background-color: #f5f5f5;
+}
+
+.users-table th {
+  padding: 16px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 14px;
+  color: #333;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.users-table td {
+  padding: 16px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 14px;
+  color: #666;
+}
+
+.users-table tbody tr:hover {
+  background-color: #f9f9f9;
+}
+
+.users-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.account-type-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.account-type-instructor {
+  background-color: #e3f2fd;
+  color: #1976d2;
+}
+
+.account-type-student {
+  background-color: #f3e5f5;
+  color: #7b1fa2;
+}
+
+.account-type-superadmin {
+  background-color: #fff3e0;
+  color: #e65100;
+}
+
+.music-styles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.music-style-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  background-color: #f0f0f0;
+  color: #666;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.no-styles {
+  color: #999;
+  font-style: italic;
+}
+
+.additional-info {
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.additional-info div {
+  margin-bottom: 4px;
+}
+
+.additional-info strong {
+  color: #333;
+  font-weight: 600;
+}
+
+.permissions-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.permission-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  background-color: #fff3e0;
+  color: #e65100;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.no-data {
+  text-align: center;
+  padding: 40px;
+  color: #999;
+  font-style: italic;
+}
+
+.loading-message {
+  text-align: center;
+  padding: 40px;
+  color: #666;
+  font-size: 16px;
+}
+
+.error-message {
+  background-color: #fee;
+  color: #c33;
+  padding: 16px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .users-table-container {
+    padding: 16px;
+  }
+
+  .table-title {
+    font-size: 24px;
+  }
+
+  .users-table {
+    font-size: 12px;
+  }
+
+  .users-table th,
+  .users-table td {
+    padding: 12px 8px;
+  }
+}
+

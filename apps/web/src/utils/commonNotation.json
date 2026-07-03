@@ -1,0 +1,127 @@
+{
+  "notation-raag-yaman-001": {
+    "notationId": "notation-raag-yaman-001",
+    "notation": {
+      "1": {
+        "beat": 1,
+        "lyric": "",
+        "swar": "S",
+        "tabla": "dha"
+      },
+      "2": {
+        "beat": 2,
+        "lyric": "",
+        "swar": "S",
+        "tabla": "dhin"
+      },
+      "3": {
+        "beat": 3,
+        "lyric": "",
+        "swar": "R",
+        "tabla": "dhin"
+      },
+      "4": {
+        "beat": 4,
+        "lyric": "",
+        "swar": "G",
+        "tabla": "dha"
+      },
+      "5": {
+        "beat": 5,
+        "lyric": "",
+        "swar": "M",
+        "tabla": "dha"
+      },
+      "6": {
+        "beat": 6,
+        "lyric": "",
+        "swar": "P",
+        "tabla": "dhin"
+      },
+      "7": {
+        "beat": 7,
+        "lyric": "",
+        "swar": "D",
+        "tabla": "dhin"
+      },
+      "8": {
+        "beat": 8,
+        "lyric": "",
+        "swar": "N",
+        "tabla": "dha"
+      },
+      "9": {
+        "beat": 9,
+        "lyric": "",
+        "swar": "S'",
+        "tabla": "dha"
+      },
+      "10": {
+        "beat": 10,
+        "lyric": "",
+        "swar": "N",
+        "tabla": "dhin"
+      },
+      "11": {
+        "beat": 11,
+        "lyric": "",
+        "swar": "D",
+        "tabla": "dhin"
+      },
+      "12": {
+        "beat": 12,
+        "lyric": "",
+        "swar": "P",
+        "tabla": "dha"
+      },
+      "13": {
+        "beat": 13,
+        "lyric": "",
+        "swar": "M",
+        "tabla": "dha"
+      },
+      "14": {
+        "beat": 14,
+        "lyric": "",
+        "swar": "G",
+        "tabla": "dhin"
+      },
+      "15": {
+        "beat": 15,
+        "lyric": "",
+        "swar": "R",
+        "tabla": "dhin"
+      },
+      "16": {
+        "beat": 16,
+        "lyric": "",
+        "swar": "S",
+        "tabla": "dha"
+      }
+    }
+  },
+  "notation-example-001": {
+    "notationId": "notation-example-001",
+    "notation": {
+      "1": {
+        "beat": 4,
+        "lyric": "text",
+        "swar": "(SRg)",
+        "tabla": "dha",
+        "sitar_stroke": "da",
+        "sarod_stroke": "ra",
+        "santoor_stroke": "L"
+      },
+      "2": {
+        "beat": 5,
+        "lyric": "text",
+        "swar": "m",
+        "tabla": "dhin",
+        "sitar_stroke": "da",
+        "sarod_stroke": "ra",
+        "santoor_stroke": "R"
+      }
+    }
+  }
+}
+
