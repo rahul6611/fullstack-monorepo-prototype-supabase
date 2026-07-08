@@ -1,10 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { FiEye, FiEyeOff } from 'react-icons/fi';
-import { auth, db } from '../config/firebase';
+import { supabase } from '../config/supabase';
 // import { useAuth } from '../contexts/AuthContext';
 import type { AccountType } from '../types/user';
 import { ROUTES } from '../utils/routes';
@@ -150,11 +148,23 @@ const SignUp = () => {
       }
 
 
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
+      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+        email: email.trim(),
+        password: password,
+        options: {
+          data: {
+            first_name: firstName,
+            last_name: lastName,
+            account_type: accountType,
+          }
+        }
+      });
+      if (signUpError) throw signUpError;
+
+      const user = signUpData.user;
+      if (!user) throw new Error('User signup failed');
 
       const userId = `user_${accountType.toLowerCase()}_${Date.now()}`;
-
 
       let finalMusicSubStyleTypes: string[] = [];
       if (accountType === 'Student') {
@@ -166,45 +176,42 @@ const SignUp = () => {
       }
 
       let userData: any = {
-        userId,
-        firstName,
-        lastName,
-        emailAddress: email,
-        accountType,
-        musicSubStyleTypes: finalMusicSubStyleTypes,
+        id: user.id,
+        user_id: userId,
+        first_name: firstName,
+        last_name: lastName,
+        email_address: email.toLowerCase().trim(),
+        account_type: accountType,
+        music_sub_style_types: finalMusicSubStyleTypes,
         password: password,
       };
 
-      if (accountType === 'Instructor') {
-        userData.studentsArray = [];
-      } else if (accountType === 'Student') {
+      const { error: dbError } = await supabase.from('users').upsert(userData);
+      if (dbError) throw dbError;
+
+      if (accountType === 'Student') {
         const instructorIdsArray = instructorIdToLink
           ? [instructorIdToLink]
           : instructorIds
             ? instructorIds.split(',').map(id => id.trim()).filter(id => id.length > 0)
             : [];
 
-        userData.instructorIds = instructorIdsArray;
-        userData.joiningDate = new Date().toISOString().split('T')[0];
-        userData.activeStatus = true;
-      } else if (accountType === 'SuperAdmin') {
-        userData.permissions = ['ManageUsers', 'ManageModules', 'ManageContent'];
+        for (const instId of instructorIdsArray) {
+          await supabase.from('student_instructor_links').upsert({
+            student_id: user.id,
+            instructor_id: instId,
+            active_status: true,
+          });
+        }
       }
-
-
-      await setDoc(doc(db, 'users', user.uid), userData);
-
 
       if (invitation && instructorIdToLink && accountType === 'Student') {
         try {
-
-          await linkStudentToInstructor(user.uid, instructorIdToLink);
-
+          await linkStudentToInstructor(user.id, instructorIdToLink);
 
           if (invitation.token) {
             await acceptInvitation(invitation.token);
           }
-
         } catch (linkError) {
           console.error('Error linking student to instructor:', linkError);
         }

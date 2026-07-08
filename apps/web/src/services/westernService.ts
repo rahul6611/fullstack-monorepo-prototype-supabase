@@ -1,25 +1,18 @@
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  where,
-} from 'firebase/firestore';
-import { v4 as uuidv4 } from 'uuid';
-import { db } from '../config/firebase';
+import { supabase } from '../config/supabase';
 import { addGatBandishEntry, DEFAULT_COMPOSITION_DETAIL_TABLE } from './raagService';
+
+const generateUUID = () => {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+    const r = (Math.random() * 16) | 0,
+      v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+};
 
 export interface WesternNotationFile {
   id: string;
   url: string;
   fileName: string;
-  /** 'image' | 'pdf' */
   fileType: 'image' | 'pdf';
   order: number;
   uploadedAt?: any;
@@ -30,7 +23,6 @@ export interface WesternItem {
   name: string;
   description?: string;
   heroImage?: string;
-  /** 'composition' | 'exercise' */
   itemType: 'composition' | 'exercise';
   instrument?: string;
   createdBy?: string;
@@ -39,11 +31,22 @@ export interface WesternItem {
   updatedAt?: any;
 }
 
-const COLLECTION_NAME = 'compositions';
+const mapWesternItem = (row: any): WesternItem | null => {
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    heroImage: row.hero_image,
+    itemType: row.item_type_desc === 'exercise' ? 'exercise' : 'composition',
+    instrument: row.instrument,
+    createdBy: row.created_by,
+    notationFiles: row.notation_files || [],
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+};
 
-/**
- * Create a new western composition or exercise
- */
 export const createWesternItem = async (input: {
   name: string;
   description?: string;
@@ -53,33 +56,29 @@ export const createWesternItem = async (input: {
   createdBy?: string;
   notationFiles?: WesternNotationFile[];
 }): Promise<string> => {
-  const itemId = uuidv4();
-  const itemRef = doc(db, COLLECTION_NAME, itemId);
-
-  const itemData: WesternItem = {
+  const itemId = generateUUID();
+  const dbData = {
     id: itemId,
     name: input.name.trim() || 'Untitled',
     description: input.description?.trim() || '',
-    heroImage: input.heroImage || '',
-    itemType: input.itemType,
+    hero_image: input.heroImage || '',
+    item_type: 'westernItem',
+    item_type_desc: input.itemType, // Use custom column to distinguish exercise vs composition
     instrument: input.instrument || '',
-    createdBy: input.createdBy || '',
-    notationFiles: input.notationFiles || [],
+    created_by: input.createdBy || '',
+    notation_files: input.notationFiles || [],
+    detail_table: input.itemType === 'composition' ? DEFAULT_COMPOSITION_DETAIL_TABLE : [],
   };
 
-  await setDoc(itemRef, {
-    ...itemData,
-    detailTable: input.itemType === 'composition' ? DEFAULT_COMPOSITION_DETAIL_TABLE : [],
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
+  const { error } = await (supabase as any).from('music_items').insert(dbData);
+  if (error) throw error;
 
   if (input.itemType === 'composition') {
     try {
       await addGatBandishEntry(itemId, {
         name: input.name.trim() || 'Composition',
         type: 'Composition',
-      }, 'compositions');
+      } as any, 'compositions');
     } catch (err) {
       console.error('Error creating default gat/bandish entry for composition:', err);
     }
@@ -88,81 +87,63 @@ export const createWesternItem = async (input: {
   return itemId;
 };
 
-/**
- * Get all western items of a specific type for a user
- */
 export const getWesternItems = async (
   itemType: 'composition' | 'exercise',
-  createdBy?: string,
+  createdBy?: string
 ): Promise<WesternItem[]> => {
-  const colRef = collection(db, COLLECTION_NAME);
-  const snapshot = await getDocs(colRef);
-  const items = snapshot.docs.map((d) => ({
-    id: d.id,
-    ...(d.data() as Omit<WesternItem, 'id'>),
-  })) as WesternItem[];
+  let query = (supabase as any).from('music_items').select('*').eq('item_type', 'westernItem').eq('item_type_desc', itemType);
+  if (createdBy) {
+    query = query.eq('created_by', createdBy);
+  }
 
-  return items
-    .filter((it) => {
-      const typeMatch = it.itemType === itemType;
-      const userMatch = createdBy ? it.createdBy === createdBy : true;
-      return typeMatch && userMatch;
-    })
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const { data, error } = await query;
+  if (error) throw error;
+
+  return (data ?? [])
+    .map(mapWesternItem)
+    .filter(Boolean)
+    .sort((a: any, b: any) => a.name.localeCompare(b.name)) as WesternItem[];
 };
 
-/**
- * Get a single western item
- */
 export const getWesternItem = async (itemId: string): Promise<WesternItem | null> => {
-  const ref = doc(db, COLLECTION_NAME, itemId);
-  const snap = await getDoc(ref);
-  if (!snap.exists()) return null;
-  return { id: snap.id, ...(snap.data() as Omit<WesternItem, 'id'>) };
+  const { data, error } = await (supabase as any).from('music_items').select('*').eq('id', itemId).single();
+  if (error) {
+    if (error.code === 'PGRST116') return null;
+    throw error;
+  }
+  return mapWesternItem(data);
 };
 
-/**
- * Update a western item
- */
 export const updateWesternItem = async (
   itemId: string,
-  updates: Partial<Pick<WesternItem, 'name' | 'description' | 'heroImage' | 'instrument' | 'notationFiles'>>,
+  updates: Partial<Pick<WesternItem, 'name' | 'description' | 'heroImage' | 'instrument' | 'notationFiles'>>
 ): Promise<void> => {
-  const ref = doc(db, COLLECTION_NAME, itemId);
-  const updateData: Record<string, unknown> = {
-    updatedAt: serverTimestamp(),
-  };
+  const dbUpdates: any = { id: itemId, updated_at: new Date().toISOString() };
+  if (updates.name !== undefined) dbUpdates.name = updates.name;
+  if (updates.description !== undefined) dbUpdates.description = updates.description;
+  if (updates.heroImage !== undefined) dbUpdates.hero_image = updates.heroImage;
+  if (updates.instrument !== undefined) dbUpdates.instrument = updates.instrument;
+  if (updates.notationFiles !== undefined) dbUpdates.notation_files = updates.notationFiles;
 
-  if (updates.name !== undefined) updateData.name = updates.name;
-  if (updates.description !== undefined) updateData.description = updates.description;
-  if (updates.heroImage !== undefined) updateData.heroImage = updates.heroImage;
-  if (updates.instrument !== undefined) updateData.instrument = updates.instrument;
-  if (updates.notationFiles !== undefined) updateData.notationFiles = updates.notationFiles;
-
-  await updateDoc(ref, updateData);
+  const { error } = await (supabase as any).from('music_items').update(dbUpdates).eq('id', itemId);
+  if (error) throw error;
 };
 
-/**
- * Delete a western item
- */
 export const deleteWesternItem = async (itemId: string): Promise<void> => {
-  const ref = doc(db, COLLECTION_NAME, itemId);
-  await deleteDoc(ref);
+  const { error } = await (supabase as any).from('music_items').delete().eq('id', itemId);
+  if (error) throw error;
 };
 
-/**
- * Add a notation file to a western item
- */
 export const addNotationFileToWesternItem = async (
   itemId: string,
-  notationFile: Omit<WesternNotationFile, 'id' | 'order'>,
+  notationFile: Omit<WesternNotationFile, 'id' | 'order'>
 ): Promise<void> => {
   const item = await getWesternItem(itemId);
   if (!item) throw new Error('Item not found');
 
   const newFile: WesternNotationFile = {
     ...notationFile,
-    id: uuidv4(),
+    id: generateUUID(),
     order: item.notationFiles.length + 1,
   };
 
@@ -170,12 +151,9 @@ export const addNotationFileToWesternItem = async (
   await updateWesternItem(itemId, { notationFiles: updatedFiles });
 };
 
-/**
- * Remove a notation file from a western item
- */
 export const removeNotationFileFromWesternItem = async (
   itemId: string,
-  notationFileId: string,
+  notationFileId: string
 ): Promise<void> => {
   const item = await getWesternItem(itemId);
   if (!item) throw new Error('Item not found');

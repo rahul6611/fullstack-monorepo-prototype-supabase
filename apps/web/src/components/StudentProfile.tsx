@@ -61,14 +61,14 @@ const StudentProfile = () => {
         setStudent(foundStudent);
         
         const assignments = await getClassAssignmentsByStudent(studentId);
-        setClassAssignments(assignments);
+        setClassAssignments(assignments as any);
 
         const submissionsMap: Record<string, AssignmentSubmission[]> = {};
         for (const assignment of assignments) {
           const classSubmissions = await getSubmissionsByClassAssignment(assignment.id);
-          submissionsMap[assignment.id] = classSubmissions;
+          submissionsMap[assignment.id] = classSubmissions as any;
         }
-        setSubmissions(submissionsMap);
+        setSubmissions(submissionsMap as any);
 
         if (studentId) {
           const sharedIds = await getSharedSubmissionIds(studentId);
@@ -127,7 +127,7 @@ const StudentProfile = () => {
         classItem.time
       );
       const assignments = await getClassAssignmentsByStudent(studentId);
-      setClassAssignments(assignments);
+      setClassAssignments(assignments as any);
       alert('Assignments duplicated successfully!');
     } catch (error) {
       console.error('Error duplicating assignments:', error);
@@ -142,7 +142,7 @@ const StudentProfile = () => {
       await removeAssignmentFromClass(classAssignmentId, assignmentId);
       if (currentUser && studentId) {
         const assignments = await getClassAssignmentsByStudent(studentId);
-        setClassAssignments(assignments);
+        setClassAssignments(assignments as any);
       }
     } catch (error) {
       console.error('Error removing assignment:', error);
@@ -175,13 +175,13 @@ const StudentProfile = () => {
   const handleAssignmentAdded = async () => {
     if (currentUser && studentId) {
       const assignments = await getClassAssignmentsByStudent(studentId);
-      setClassAssignments(assignments);
+      setClassAssignments(assignments as any);
       const submissionsMap: Record<string, AssignmentSubmission[]> = {};
       for (const assignment of assignments) {
         const classSubmissions = await getSubmissionsByClassAssignment(assignment.id);
-        submissionsMap[assignment.id] = classSubmissions;
+        submissionsMap[assignment.id] = classSubmissions as any;
       }
-      setSubmissions(submissionsMap);
+      setSubmissions(submissionsMap as any);
     }
   };
 

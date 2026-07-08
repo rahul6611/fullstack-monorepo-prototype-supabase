@@ -1,93 +1,46 @@
-import { collection, doc, getDoc, getDocs, orderBy, query, setDoc } from 'firebase/firestore';
-import { serverTimestamp } from 'firebase/firestore';
-import { v4 as uuidv4 } from 'uuid';
-import { db } from '../config/firebase';
-
-export interface ExerciseDifficultyLevels {
-  basic?: string[];
-  intermediate?: string[];
-  advanced?: string[];
-}
+import { getAllExerciseCollections } from './exerciseCollectionService';
 
 export interface ExerciseData {
   id: string;
   title: string;
   description?: string;
-  heroImage?: string;
-  difficultyLevels: ExerciseDifficultyLevels;
-  notationId?: string;
-  isRaag?: boolean;
-  createdBy?: string;
-  isSystemDefault?: boolean;
-  notes?: string[];
-  bolNotes?: string[];
-  pakhawajBolNotes?: string[];
-  mridangamBolNotes?: string[];
-  layakariNotes?: string[];
-  strokeNotes?: string[];
-  fingerNotes?: string[];
-  mode?: 'different' | 'anchored';
-  beatsPerCycle?: string;
-  beatsBreakdown?: string;
-  hasStroke?: boolean;
-  hasBol?: boolean;
-  hasPakhawajBol?: boolean;
-  hasMridangamBol?: boolean;
-  hasLayakari?: boolean;
-  hasFinger?: boolean;
-  generatedNotes?: string[];
-  noteSections?: ('arohan' | 'avarohan')[];
-  autoGenerate?: boolean;
+  type?: string;
+  [key: string]: any;
 }
 
-export const createExercise = async (input: {
-  title: string;
-  description?: string;
-  heroImage?: string;
-  difficultyLevels?: ExerciseDifficultyLevels;
-  notationId?: string;
-  createdBy?: string;
-  isSystemDefault?: boolean;
-}): Promise<string> => {
-  const exerciseId = uuidv4();
-  const exerciseDocRef = doc(db, 'exercises', exerciseId);
+export const getAllExercises = async (userId?: string): Promise<ExerciseData[]> => {
+  try {
+    const collections = await getAllExerciseCollections(userId);
+    const allExercises: ExerciseData[] = [];
+    const seenIds = new Set<string>();
 
-  const data: ExerciseData = {
-    id: exerciseId,
-    title: input.title,
-    description: input.description || '',
-    heroImage: input.heroImage || '',
-    difficultyLevels: input.difficultyLevels || {},
-    isRaag: false,
-    ...(input.createdBy ? { createdBy: input.createdBy } : {}),
-    ...(input.isSystemDefault !== undefined ? { isSystemDefault: input.isSystemDefault } : {}),
-    ...(input.notationId ? { notationId: input.notationId } : {}),
-  };
+    for (const col of collections) {
+      if (col.exercises && Array.isArray(col.exercises)) {
+        for (const ex of col.exercises) {
+          if (!seenIds.has(ex.id)) {
+            seenIds.add(ex.id);
+            allExercises.push({
+              ...ex,
+              title: ex.title || ex.name || 'Untitled Exercise',
+            });
+          }
+        }
+      }
+    }
 
-  await setDoc(exerciseDocRef, {
-    ...data,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
-
-  return exerciseId;
+    return allExercises.sort((a, b) => a.title.localeCompare(b.title));
+  } catch (error) {
+    console.error('Error fetching exercises:', error);
+    return [];
+  }
 };
 
 export const getExerciseData = async (exerciseId: string): Promise<ExerciseData | null> => {
-  const exerciseDocRef = doc(db, 'exercises', exerciseId);
-  const snap = await getDoc(exerciseDocRef);
-  if (!snap.exists()) return null;
-  return { id: snap.id, ...(snap.data() as Omit<ExerciseData, 'id'>) };
+  try {
+    const all = await getAllExercises();
+    return all.find(ex => ex.id === exerciseId) || null;
+  } catch (error) {
+    console.error('Error getting exercise data:', error);
+    return null;
+  }
 };
-
-export const getAllExercises = async (): Promise<ExerciseData[]> => {
-  const exercisesCollectionRef = collection(db, 'exercises');
-  const q = query(exercisesCollectionRef, orderBy('title', 'asc'));
-  const snapshot = await getDocs(q);
-
-  return snapshot.docs.map((d) => ({
-    id: d.id,
-    ...(d.data() as Omit<ExerciseData, 'id'>),
-  }));
-};
-

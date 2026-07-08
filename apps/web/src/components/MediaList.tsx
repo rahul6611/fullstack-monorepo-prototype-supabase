@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { collection, getDocs, orderBy, query } from "firebase/firestore";
-import { db } from "../config/firebase";
+import { supabase } from "../config/supabase";
 import "./VideoUpload.css";
 import VideoPlayer from "./VideoPlayer";
 
@@ -15,13 +14,21 @@ const MediaList: React.FC = () => {
   const [mediaList, setMediaList] = useState<MediaItem[]>([]);
 
   const fetchMedia = async () => {
-    const q = query(collection(db, "mediaFiles"), orderBy("createdAt", "desc"));
-    const snapshot = await getDocs(q);
-    const data = snapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
+    const { data, error } = await supabase
+      .from('media')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) {
+      console.error(error);
+      return;
+    }
+    const formatted = (data || []).map((d: any) => ({
+      id: d.id,
+      url: d.url,
+      type: d.type,
+      name: d.file_name || 'Untitled',
     })) as MediaItem[];
-    setMediaList(data);
+    setMediaList(formatted);
   };
 
   useEffect(() => {

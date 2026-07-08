@@ -1,10 +1,19 @@
 import { create } from 'zustand';
-import { User } from 'firebase/auth';
+export interface AuthUser {
+  uid: string;
+  email?: string | null;
+  displayName?: string | null;
+  photoURL?: string | null;
+  emailVerified?: boolean;
+  phoneNumber?: string | null;
+  isAnonymous?: boolean;
+  [key: string]: any;
+}
 
 interface AuthState {
-  user: User | null;
+  user: AuthUser | null;
   isLoading: boolean;
-  setUser: (user: User | null) => void;
+  setUser: (user: AuthUser | null) => void;
   setLoading: (loading: boolean) => void;
 }
 

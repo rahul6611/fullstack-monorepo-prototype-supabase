@@ -1,44 +1,7 @@
-import { db } from '../config/firebase';
-import {
-  addDoc,
-  collection,
-  getDocs,
-  orderBy,
-  query,
-  serverTimestamp,
-} from 'firebase/firestore';
+import { supabase } from '../config/supabase';
+import type { CommunityPostRow, CommunityPostType, CommunityMediaType } from '../types/database';
 
-export type CommunityPostType = 'text' | 'media';
-
-export type CommunityMediaType =
-  | 'video'
-  | 'audio'
-  | 'image'
-  | 'youtube'
-  | 'facebook'
-  | 'instagram'
-  | 'tiktok'
-  | 'pdf';
-
-export interface CommunityPost {
-  id: string;
-  authorId: string;
-  authorName: string;
-  authorRole: 'Instructor' | 'Student' | 'Other';
-  postType: CommunityPostType;
-  title: string;
-  text: string;
-  mediaType: CommunityMediaType | null;
-  mediaUrl: string | null;
-  youtubeId?: string | null;
-  fileName?: string | null;
-  fileSize?: number | null;
-  uploadType?: string | null;
-  likes?: Record<string, boolean>;
-  likesCount?: number;
-  commentsCount?: number;
-  createdAt: any;
-}
+export type { CommunityPostRow as CommunityPost, CommunityPostType, CommunityMediaType };
 
 interface CreateCommunityPostInput {
   authorId: string;
@@ -55,70 +18,41 @@ interface CreateCommunityPostInput {
   uploadType?: string | null;
 }
 
-export async function createCommunityPost(input: CreateCommunityPostInput) {
-  const {
-    authorId,
-    authorName,
-    authorRole,
-    postType,
-    title,
-    text,
-    mediaType = null,
-    mediaUrl = null,
-    youtubeId = null,
-    fileName = null,
-    fileSize = null,
-  } = input;
+export const createCommunityPost = async (input: CreateCommunityPostInput): Promise<string> => {
+  const { data, error } = await supabase
+    .from('community_posts')
+    .insert({
+      author_id: input.authorId,
+      author_name: input.authorName,
+      author_role: input.authorRole,
+      post_type: input.postType,
+      title: input.title,
+      text_content: input.text,
+      media_type: input.mediaType ?? null,
+      media_url: input.mediaUrl ?? null,
+      youtube_id: input.youtubeId ?? null,
+      file_name: input.fileName ?? null,
+      file_size: input.fileSize ?? null,
+      upload_type: input.uploadType ?? null,
+    })
+    .select('id')
+    .single();
 
-  await addDoc(collection(db, 'communityPosts'), {
-    authorId,
-    authorName,
-    authorRole,
-    postType,
-    title,
-    text,
-    mediaType,
-    mediaUrl,
-    youtubeId,
-    fileName,
-    fileSize,
-    uploadType: input.uploadType || null,
-    createdAt: serverTimestamp(),
-  });
-}
+  if (error) throw error;
+  return data.id;
+};
 
-export async function getCommunityPosts(): Promise<CommunityPost[]> {
-  const q = query(
-    collection(db, 'communityPosts'),
-    orderBy('createdAt', 'desc'),
-  );
+export const getCommunityPosts = async (): Promise<CommunityPostRow[]> => {
+  const { data, error } = await supabase
+    .from('community_posts')
+    .select('*')
+    .order('created_at', { ascending: false });
 
-  const snapshot = await getDocs(q);
-  const posts: CommunityPost[] = [];
+  if (error) throw error;
+  return data ?? [];
+};
 
-  snapshot.forEach((docSnap) => {
-    const data = docSnap.data() as any;
-    posts.push({
-      id: docSnap.id,
-      authorId: data.authorId,
-      authorName: data.authorName,
-      authorRole: data.authorRole ?? 'Other',
-      postType: data.postType,
-      title: data.title ?? '',
-      text: data.text ?? '',
-      mediaType: (data.mediaType ?? null) as CommunityMediaType | null,
-      mediaUrl: data.mediaUrl ?? null,
-      youtubeId: data.youtubeId ?? null,
-      fileName: data.fileName ?? null,
-      fileSize: data.fileSize ?? null,
-      uploadType: data.uploadType ?? null,
-      likes: data.likes ?? {},
-      likesCount: data.likesCount ?? 0,
-      commentsCount: data.commentsCount ?? 0,
-      createdAt: data.createdAt,
-    });
-  });
-
-  return posts;
-}
-
+export const deleteCommunityPost = async (postId: string): Promise<void> => {
+  const { error } = await supabase.from('community_posts').delete().eq('id', postId);
+  if (error) throw error;
+};

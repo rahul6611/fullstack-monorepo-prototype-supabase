@@ -1,4 +1,9 @@
-import { Timestamp } from 'firebase/firestore';
+export interface Timestamp {
+  seconds: number;
+  nanoseconds: number;
+  toDate?: () => Date;
+  toMillis?: () => number;
+}
 
 export type AssignmentType = 'exercise' | 'raag' | 'song' | 'taal';
 
@@ -21,13 +26,11 @@ export interface ClassAssignment {
   studentId: string;
   instructorId: string;
   classId: string;
-  classDate: string; // ISO string YYYY-MM-DD
+  classDate: string;
   classTime: string;
   assignments: AssignmentItem[];
   partMinutes?: number[];
-  /** Stable Jitsi room name for live class sessions */
   jitsiRoomName?: string;
-  /** Cloudinary URL from Jibri recording (set by webhook or manual) */
   recordingUrl?: string;
   recordingPublicId?: string;
   lastRecordingAt?: string;

@@ -26,6 +26,10 @@ export interface ClassAssignment {
   classTime?: string;
   assignments: AssignmentItem[];
   partMinutes?: number[];
+  jitsiRoomName?: string;
+  recordingUrl?: string;
+  recordingPublicId?: string;
+  lastRecordingAt?: string;
   createdAt: any;
   updatedAt: any;
 }

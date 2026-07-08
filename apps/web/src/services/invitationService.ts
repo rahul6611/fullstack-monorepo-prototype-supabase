@@ -1,7 +1,5 @@
-import { collection, query, where, getDocs, doc, setDoc, updateDoc, deleteDoc, Timestamp } from 'firebase/firestore';
-import { sendSignInLinkToEmail, isSignInWithEmailLink } from 'firebase/auth';
-import { auth, db } from '../config/firebase';
-import { fetchUserData } from './userService';
+import { supabase } from '../config/supabase';
+import type { UserRow } from '../types/database';
 
 export interface StudentInvitation {
   id?: string;
@@ -17,340 +15,223 @@ export interface StudentInvitation {
   instructorMusicSubStyleTypes?: string[];
 }
 
-/**
- * Generate a unique invitation token
- */
-const generateInvitationToken = (): string => {
-  return `inv_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
-};
+// ─── Generate invitation token ────────────────────────────────
 
-/**
- * Create a student invitation in users collection and send email link
- * Creates a temporary user document with status='pending' and invitationType='student'
- */
+const generateInvitationToken = (): string =>
+  `inv_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
+
+// ─── Create invitation ────────────────────────────────────────
+
+
 export const createStudentInvitation = async (
   instructorId: string,
   instructorEmail: string,
   instructorName: string,
-  studentEmail: string
+  studentEmail: string,
 ): Promise<StudentInvitation> => {
-  try {
-    const normalizedEmail = studentEmail.toLowerCase().trim();
-    
-    // Check if user already exists
-    const existingUsersQuery = query(
-      collection(db, 'users'),
-      where('emailAddress', '==', normalizedEmail)
-    );
-    
-    const existingUsers = await getDocs(existingUsersQuery);
-    if (!existingUsers.empty) {
-      const existingUser = existingUsers.docs[0].data();
-      // Check if already a student with this instructor
-      if (existingUser.accountType === 'Student' && existingUser.instructorIds?.includes(instructorId)) {
-        throw new Error('This student is already linked to you.');
-      }
-      // Check if there's a pending invitation
-      if (existingUser.status === 'pending' && existingUser.invitationType === 'student') {
-        throw new Error('An invitation has already been sent to this email address.');
-      }
+  const normalizedEmail = studentEmail.toLowerCase().trim();
+
+  // Check if user already exists
+  const { data: existingUsers } = await supabase
+    .from('users')
+    .select('id, account_type, status, invitation_type, invited_by_instructor_id')
+    .eq('email_address', normalizedEmail)
+    .limit(1);
+
+  if (existingUsers?.length) {
+    const existing = existingUsers[0];
+    if (existing.account_type === 'Student') {
+      // Check if already linked to this instructor
+      const { data: link } = await supabase
+        .from('student_instructor_links')
+        .select('id')
+        .eq('student_id', existing.id)
+        .eq('instructor_id', instructorId)
+        .single();
+
+      if (link) throw new Error('This student is already linked to you.');
     }
+    if (existing.status === 'pending' && existing.invitation_type === 'student') {
+      throw new Error('An invitation has already been sent to this email address.');
+    }
+  }
 
-    // Fetch instructor's music sub-style types to inherit
-    const instructorData = await fetchUserData(instructorId);
-    const instructorMusicSubStyleTypes = instructorData?.musicSubStyleTypes || [];
+  // Fetch instructor music sub-style types
+  const { data: instructorData } = await supabase
+    .from('users')
+    .select('music_sub_style_types')
+    .eq('id', instructorId)
+    .single();
 
-    const token = generateInvitationToken();
-    const now = new Date();
-    const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days from now
+  const instructorMusicSubStyleTypes = instructorData?.music_sub_style_types ?? [];
 
-    // Generate temporary user ID
-    const tempUserId = `temp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+  const token = generateInvitationToken();
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
-    // Create temporary user document in users collection
-    const userRef = doc(db, 'users', tempUserId);
-    await setDoc(userRef, {
-      emailAddress: normalizedEmail,
-      firstName: 'Invited',
-      lastName: 'Student',
-      accountType: 'Student',
-      musicSubStyleTypes: [],
-      // Invitation fields
+  const { data: newUser, error: userErr } = await supabase
+    .from('users')
+    .insert({
+     
+      id: `00000000-0000-0000-0000-${Date.now().toString(16).padStart(12, '0')}`,
+      email_address: normalizedEmail,
+      first_name: 'Invited',
+      last_name: 'Student',
+      account_type: 'Student',
+      music_sub_style_types: [],
       status: 'pending',
-      invitationType: 'student',
-      instructorId: instructorId,
-      instructorEmail: instructorEmail,
-      instructorName: instructorName,
-      instructorMusicSubStyleTypes: instructorMusicSubStyleTypes, // Store instructor's music styles
-      invitationToken: token,
-      createdAt: Timestamp.fromDate(now),
-      expiresAt: Timestamp.fromDate(expiresAt),
-      isTemporary: true, // Flag to indicate this is a temporary record
-    });
+      invitation_type: 'student',
+      invitation_token: token,
+      invitation_expires_at: expiresAt.toISOString(),
+      is_temporary: true,
+      invited_by_instructor_id: instructorId,
+      preferences: {},
+      hidden_system_defaults: {},
+      shared_items_from_students: [],
+    })
+    .select('id')
+    .single();
 
-    // Configure action code settings for email link
-    const actionCodeSettings = {
-      url: `${window.location.origin}/signup?invite=${token}`,
-      handleCodeInApp: true,
-    };
 
-    // Send sign-in link email - Firebase handles this automatically!
-    try {
-      await sendSignInLinkToEmail(auth, normalizedEmail, actionCodeSettings);
+  const redirectTo = `${typeof window !== 'undefined' ? window.location.origin : ''}/signup?invite=${token}`;
 
-      // Store email and token for later use
-      window.localStorage.setItem('emailForSignIn', normalizedEmail);
-      window.localStorage.setItem('invitationToken', token);
+  // Send magic link (Supabase equivalent of sendSignInLinkToEmail)
+  const { error: otpErr } = await supabase.auth.signInWithOtp({
+    email: normalizedEmail,
+    options: {
+      emailRedirectTo: redirectTo,
+      shouldCreateUser: true,
+    },
+  });
 
-      console.log('Invitation email sent via Firebase Auth');
-
-      const invitation: StudentInvitation = {
-        id: tempUserId,
-        instructorId,
-        instructorEmail,
-        instructorName,
-        studentEmail: normalizedEmail,
-        token,
-        status: 'pending',
-        createdAt: now,
-        expiresAt,
-        instructorMusicSubStyleTypes: instructorMusicSubStyleTypes,
-      };
-
-      return invitation;
-    } catch (emailError: any) {
-      // Handle specific Firebase Auth errors
-      if (emailError?.code === 'auth/operation-not-allowed') {
-        throw new Error(
-          'Email link authentication is not enabled. Please enable it in Firebase Console: ' +
-          'Authentication → Sign-in method → Email/Password → Enable "Email link (passwordless sign-in)". ' +
-          'See ENABLE_EMAIL_LINK_AUTH.md for detailed instructions.'
-        );
-      }
-      throw emailError;
-    }
-  } catch (error) {
-    console.error('Error creating invitation:', error);
-    throw error;
+  if (otpErr) {
+    console.error('Error sending invitation OTP:', otpErr);
+    throw otpErr;
   }
+
+  return {
+    id: newUser?.id,
+    instructorId,
+    instructorEmail,
+    instructorName,
+    studentEmail: normalizedEmail,
+    token,
+    status: 'pending',
+    createdAt: now,
+    expiresAt,
+    instructorMusicSubStyleTypes,
+  };
 };
 
-/**
- * Get invitation by token from users collection
- */
+// ─── Get invitation by token ──────────────────────────────────
+
 export const getInvitationByToken = async (token: string): Promise<StudentInvitation | null> => {
-  try {
-    console.log('Looking up invitation with token:', token);
-    const usersQuery = query(
-      collection(db, 'users'),
-      where('invitationToken', '==', token),
-      where('status', '==', 'pending'),
-      where('invitationType', '==', 'student')
-    );
-    
-    const querySnapshot = await getDocs(usersQuery);
-    
-    console.log('Query result count:', querySnapshot.size);
-    
-    if (querySnapshot.empty) {
-      console.log('No invitation found with token:', token);
-      return null;
-    }
+  const { data, error } = await supabase
+    .from('users')
+    .select('*')
+    .eq('invitation_token', token)
+    .eq('status', 'pending')
+    .eq('invitation_type', 'student')
+    .single();
 
-    const userDoc = querySnapshot.docs[0];
-    const data = userDoc.data();
-    
-    console.log('Found invitation data:', {
-      id: userDoc.id,
-      email: data.emailAddress,
-      status: data.status,
-      token: data.invitationToken
-    });
-    
-    // Check if invitation is expired
-    const expiresAt = data.expiresAt?.toDate ? data.expiresAt.toDate() : new Date(data.expiresAt);
-    if (expiresAt < new Date()) {
-      console.log('Invitation expired:', expiresAt);
-      // Mark as expired (only if authenticated)
-      try {
-        await updateDoc(userDoc.ref, { status: 'expired' });
-      } catch (updateError) {
-        console.warn('Could not mark invitation as expired (may not be authenticated):', updateError);
-      }
-      return null;
-    }
+  if (error || !data) return null;
 
-    return {
-      id: userDoc.id,
-      instructorId: data.instructorId,
-      instructorEmail: data.instructorEmail,
-      instructorName: data.instructorName,
-      studentEmail: data.emailAddress,
-      token: data.invitationToken,
-      status: data.status,
-      createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(data.createdAt),
-      expiresAt: expiresAt,
-      acceptedAt: data.acceptedAt?.toDate ? data.acceptedAt.toDate() : (data.acceptedAt ? new Date(data.acceptedAt) : undefined),
-      instructorMusicSubStyleTypes: data.instructorMusicSubStyleTypes || [],
-    };
-  } catch (error: any) {
-    console.error('Error getting invitation:', error);
-    console.error('Error code:', error?.code);
-    console.error('Error message:', error?.message);
-    throw error;
+  const expiresAt = new Date(data.invitation_expires_at!);
+  if (expiresAt < new Date()) {
+    await supabase.from('users').update({ status: 'expired' }).eq('id', data.id);
+    return null;
   }
+
+  return mapUserRowToInvitation(data);
 };
 
-/**
- * Accept an invitation (mark as accepted in users collection)
- */
+export const getInvitationByEmail = async (email: string): Promise<StudentInvitation | null> => {
+  const { data, error } = await supabase
+    .from('users')
+    .select('*')
+    .eq('email_address', email.toLowerCase().trim())
+    .eq('status', 'pending')
+    .eq('invitation_type', 'student')
+    .single();
+
+  if (error || !data) return null;
+
+  const expiresAt = new Date(data.invitation_expires_at!);
+  if (expiresAt < new Date()) {
+    await supabase.from('users').update({ status: 'expired' }).eq('id', data.id);
+    return null;
+  }
+
+  return mapUserRowToInvitation(data);
+};
+
 export const acceptInvitation = async (token: string): Promise<void> => {
-  try {
-    const usersQuery = query(
-      collection(db, 'users'),
-      where('invitationToken', '==', token)
-    );
-    
-    const querySnapshot = await getDocs(usersQuery);
-    
-    if (querySnapshot.empty) {
-      throw new Error('Invitation not found');
-    }
-
-    const userDocRef = querySnapshot.docs[0].ref;
-    await updateDoc(userDocRef, {
+  const { error } = await supabase
+    .from('users')
+    .update({
       status: 'accepted',
-      acceptedAt: Timestamp.now(),
-    });
-  } catch (error) {
-    console.error('Error accepting invitation:', error);
-    throw error;
-  }
+      invitation_accepted_at: new Date().toISOString(),
+    })
+    .eq('invitation_token', token);
+
+  if (error) throw error;
 };
 
-/**
- * Get all invitations for an instructor from users collection
- */
-export const getInstructorInvitations = async (instructorId: string): Promise<StudentInvitation[]> => {
-  try {
-    const usersQuery = query(
-      collection(db, 'users'),
-      where('instructorId', '==', instructorId),
-      where('invitationType', '==', 'student')
-    );
-    
-    const querySnapshot = await getDocs(usersQuery);
-    
-    const invitations: StudentInvitation[] = [];
-    querySnapshot.forEach((doc) => {
-      const data = doc.data();
-      invitations.push({
-        id: doc.id,
-        instructorId: data.instructorId,
-        instructorEmail: data.instructorEmail,
-        instructorName: data.instructorName,
-        studentEmail: data.emailAddress,
-        token: data.invitationToken,
-        status: data.status,
-        createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(data.createdAt),
-        expiresAt: data.expiresAt?.toDate ? data.expiresAt.toDate() : new Date(data.expiresAt),
-        acceptedAt: data.acceptedAt?.toDate ? data.acceptedAt.toDate() : (data.acceptedAt ? new Date(data.acceptedAt) : undefined),
-        instructorMusicSubStyleTypes: data.instructorMusicSubStyleTypes || [],
-      });
-    });
+export const getInstructorInvitations = async (
+  instructorId: string,
+): Promise<StudentInvitation[]> => {
+  const { data, error } = await supabase
+    .from('users')
+    .select('*')
+    .eq('invited_by_instructor_id', instructorId)
+    .eq('invitation_type', 'student')
+    .order('created_at', { ascending: false });
 
-    return invitations.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-  } catch (error) {
-    console.error('Error getting instructor invitations:', error);
-    throw error;
-  }
+  if (error) throw error;
+
+  return (data ?? []).map(mapUserRowToInvitation);
 };
 
-/**
- * Delete an invitation (delete temporary user document)
- */
 export const deleteInvitation = async (invitationId: string): Promise<void> => {
-  try {
-    await deleteDoc(doc(db, 'users', invitationId));
-  } catch (error) {
-    console.error('Error deleting invitation:', error);
-    throw error;
-  }
+  const { error } = await supabase.from('users').delete().eq('id', invitationId);
+  if (error) throw error;
 };
 
-/**
- * Generate invitation URL
- */
+// ─── Utility ──────────────────────────────────────────────────
+
 export const getInvitationUrl = (token: string, baseUrl?: string): string => {
-  const url = baseUrl || window.location.origin;
+  const url = baseUrl ?? (typeof window !== 'undefined' ? window.location.origin : '');
   return `${url}/signup?invite=${token}`;
 };
 
-/**
- * Check if the current URL is a sign-in email link
- */
+
 export const isEmailLinkSignIn = (): boolean => {
-  return isSignInWithEmailLink(auth, window.location.href);
+  if (typeof window === 'undefined') return false;
+  const hash = window.location.hash;
+  return hash.includes('access_token') || hash.includes('type=magiclink');
 };
 
-/**
- * Get invitation data by email (for email link flow)
- */
-export const getInvitationByEmail = async (email: string): Promise<StudentInvitation | null> => {
-  try {
-    const usersQuery = query(
-      collection(db, 'users'),
-      where('emailAddress', '==', email.toLowerCase().trim()),
-      where('status', '==', 'pending'),
-      where('invitationType', '==', 'student')
-    );
-    
-    const querySnapshot = await getDocs(usersQuery);
-    
-    if (querySnapshot.empty) {
-      return null;
-    }
+export const getStoredInvitationToken = (): string | null =>
+  typeof window !== 'undefined' ? window.localStorage.getItem('invitationToken') : null;
 
-    const userDoc = querySnapshot.docs[0];
-    const data = userDoc.data();
-    
-    // Check if invitation is expired
-    const expiresAt = data.expiresAt?.toDate ? data.expiresAt.toDate() : new Date(data.expiresAt);
-    if (expiresAt < new Date()) {
-      await updateDoc(userDoc.ref, { status: 'expired' });
-      return null;
-    }
-
-    return {
-      id: userDoc.id,
-      instructorId: data.instructorId,
-      instructorEmail: data.instructorEmail,
-      instructorName: data.instructorName,
-      studentEmail: data.emailAddress,
-      token: data.invitationToken,
-      status: data.status,
-      createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(data.createdAt),
-      expiresAt: expiresAt,
-      instructorMusicSubStyleTypes: data.instructorMusicSubStyleTypes || [],
-    };
-  } catch (error) {
-    console.error('Error getting invitation by email:', error);
-    throw error;
-  }
-};
-
-/**
- * Get stored invitation token
- */
-export const getStoredInvitationToken = (): string | null => {
-  return window.localStorage.getItem('invitationToken');
-};
-
-/**
- * Clear stored invitation data
- */
 export const clearStoredInvitationData = (): void => {
+  if (typeof window === 'undefined') return;
   window.localStorage.removeItem('emailForSignIn');
   window.localStorage.removeItem('invitationToken');
 };
 
+// ─── Helpers ──────────────────────────────────────────────────
+
+const mapUserRowToInvitation = (data: UserRow): StudentInvitation => ({
+  id: data.id,
+  instructorId: data.invited_by_instructor_id ?? '',
+  instructorEmail: '',
+  instructorName: '',
+  studentEmail: data.email_address,
+  token: data.invitation_token ?? '',
+  status: data.status as 'pending' | 'accepted' | 'expired',
+  createdAt: new Date(data.created_at),
+  expiresAt: new Date(data.invitation_expires_at ?? data.created_at),
+  acceptedAt: data.invitation_accepted_at ? new Date(data.invitation_accepted_at) : undefined,
+  instructorMusicSubStyleTypes: [],
+});

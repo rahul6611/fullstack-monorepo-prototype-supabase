@@ -66,7 +66,7 @@ export default function CameraOverlay() {
             Animated.timing(dragScale, { toValue: 1.1, duration: 150, useNativeDriver: false }),
             Animated.spring(dragScale, { toValue: 1.05, friction: 5, useNativeDriver: false })
           ]).start();
-        }, 200);
+        }, 200) as any;
       },
       onPanResponderMove: (e, gesture) => {
         if (!isMinimized) return;
@@ -148,7 +148,7 @@ export default function CameraOverlay() {
           const video = await cameraRef.current.recordAsync({
             maxDuration: 600,
             quality: '720p',
-          });
+          } as any);
           
           if (video) {
             setCapturedUri(video.uri);
@@ -163,10 +163,10 @@ export default function CameraOverlay() {
       } else {
         try {
           setIsProcessing(true);
-          const photo = await cameraRef.current.takePictureAsync({
+          const photo = (await cameraRef.current.takePictureAsync({
             quality: 0.8,
             skipMetadata: false,
-          });
+          } as any)) as any;
           if (photo) {
             setCapturedUri(photo.uri);
             closeCamera();

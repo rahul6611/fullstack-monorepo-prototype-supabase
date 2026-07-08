@@ -20,10 +20,8 @@ import RecordingModal from './RecordingModal';
 import SkeletonLoader from './SkeletonLoader';
 import { createAssignmentSubmission } from '../services/assignmentService';
 import { shareRecordingToCommunity, getSharedSubmissionIds } from '../services/performanceService';
-import { createUserWithEmailAndPassword, getAuth } from 'firebase/auth';
-import { initializeApp, deleteApp, getApps } from 'firebase/app';
-import { doc, setDoc, updateDoc } from 'firebase/firestore';
-import { db, app } from '../config/firebase';
+import { supabase } from '../config/supabase';
+import { createClient } from '@supabase/supabase-js';
 import MusicStylesSelector, { type MusicStylesSelection } from './MusicStylesSelector';
 import { contentManagementConfig } from '../utils/contentManagementConfig';
 import './Learning.css';
@@ -95,30 +93,33 @@ const Students = () => {
         const data = await fetchUserData(currentUser.uid);
         setUserData(data);
 
-        if (data?.accountType === 'Instructor') {
+        const accountType = (data as any)?.accountType || (data as any)?.account_type;
+
+        if (accountType === 'Instructor') {
           setLoadingStudents(true);
           const instructorStudents = await getInstructorStudents(currentUser.uid);
-          setStudents(instructorStudents);
+          setStudents(instructorStudents as any);
           setLoadingStudents(false);
-        } else if (data?.accountType === 'SuperAdmin') {
+        } else if (accountType === 'SuperAdmin') {
           setLoadingInstructors(true);
           const allInstructors = await fetchAllInstructors();
-          allInstructors.sort((a, b) => 
-            `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`)
+          allInstructors.sort((a: any, b: any) => 
+            `${a.firstName || a.first_name} ${a.lastName || a.last_name}`.localeCompare(`${b.firstName || b.first_name} ${b.lastName || b.last_name}`)
           );
-          setInstructors(allInstructors);
+          setInstructors(allInstructors as any);
           setLoadingInstructors(false);
-        } else if (data?.accountType === 'Student') {
+        } else if ((data as any)?.accountType === 'Student' || (data as any)?.account_type === 'Student') {
           setLoadingStudents(true);
           const assignments = await getClassAssignmentsByStudent(currentUser.uid);
-          setStudentAssignments(assignments);
+          setStudentAssignments(assignments as any);
 
-          if (data.instructorIds && data.instructorIds.length > 0) {
+          const instructorIds = (data as any).instructorIds || (data as any).instructor_ids;
+          if (instructorIds && instructorIds.length > 0) {
             try {
               let allStudents: Array<StudentUser & { firebaseUid: string }> = [];
-              for (const instructorId of data.instructorIds) {
+              for (const instructorId of instructorIds) {
                 const instructorStudentsList = await getInstructorStudents(instructorId);
-                allStudents.push(...instructorStudentsList);
+                allStudents.push(...(instructorStudentsList as any));
               }
               const uniqueStudents = Array.from(
                 new Map(allStudents.map((s) => [s.firebaseUid, s])).values()
@@ -126,7 +127,7 @@ const Students = () => {
               const sorted = uniqueStudents.sort((a, b) =>
                 `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`)
               );
-              setStudents(sorted);
+              setStudents(sorted as any);
             } catch (err) {
               console.error('Error fetching classmates:', err);
             }
@@ -136,7 +137,7 @@ const Students = () => {
           const submissionsMap: Record<string, AssignmentSubmission[]> = {};
           for (const assignment of assignments) {
             const classSubmissions = await getSubmissionsByClassAssignment(assignment.id);
-            submissionsMap[assignment.id] = classSubmissions;
+            submissionsMap[assignment.id] = classSubmissions as any;
           }
           setStudentSubmissions(submissionsMap);
 
@@ -241,7 +242,7 @@ const Students = () => {
     }
 
     try {
-      await updateDoc(doc(db, 'users', instructor.firebaseUid), { password });
+      await supabase.from('users').update({ password }).eq('id', instructor.firebaseUid);
       setInstructors((prev) =>
         prev.map((i) =>
           i.firebaseUid === instructor.firebaseUid ? ({ ...(i as any), password } as any) : i,
@@ -272,35 +273,55 @@ const Students = () => {
     try {
       setCreatingInstructor(true);
       setCreateInstructorError('');
-      const secondaryAppName = 'secondary-create-instructor';
-      const existingSecondary = getApps().find((a) => a.name === secondaryAppName);
-      const secondaryApp = existingSecondary ?? initializeApp(app.options, secondaryAppName);
-      const secondaryAuth = getAuth(secondaryApp);
 
-      const cred = await createUserWithEmailAndPassword(
-        secondaryAuth,
-        newInstructorEmail.trim(),
-        newInstructorPassword,
+      const secondarySupabase = createClient(
+        import.meta.env.VITE_SUPABASE_URL || 'https://nsciijgcvtcgpvhpowqi.supabase.co',
+        import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_VuCSrMaEsiNpGkvMA6jWFA_entkwG4d',
+        {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false
+          }
+        }
       );
 
-      const firebaseUid = cred.user.uid;
+      const { data: signUpData, error: signUpError } = await secondarySupabase.auth.signUp({
+        email: newInstructorEmail.trim(),
+        password: newInstructorPassword,
+        options: {
+          data: {
+            first_name: newInstructorFirstName.trim(),
+            last_name: newInstructorLastName.trim(),
+            account_type: 'Instructor',
+          }
+        }
+      });
+      if (signUpError) throw signUpError;
+
+      const user = signUpData.user;
+      if (!user) throw new Error('User signup failed');
+
+      const firebaseUid = user.id;
       const userId = `user_instructor_${Date.now()}`;
 
       const userData = {
-        userId,
-        firstName: newInstructorFirstName.trim(),
-        lastName: newInstructorLastName.trim(),
-        emailAddress: newInstructorEmail.trim(),
-        accountType: 'Instructor' as const,
-        musicSubStyleTypes: newInstructorMusicTypes,
+        id: firebaseUid,
+        user_id: userId,
+        first_name: newInstructorFirstName.trim(),
+        last_name: newInstructorLastName.trim(),
+        email_address: newInstructorEmail.trim(),
+        account_type: 'Instructor',
+        music_sub_style_types: newInstructorMusicTypes,
         password: newInstructorPassword,
-        studentsArray: [],
       };
 
-      await setDoc(doc(db, 'users', firebaseUid), userData);
+      const { error: dbError } = await supabase.from('users').insert(userData);
+      if (dbError) throw dbError;
+
       try {
         const allInstructors = await fetchAllInstructors();
-        setInstructors(allInstructors);
+        setInstructors(allInstructors as any);
       } catch (refreshError) {
         console.error('Failed to refresh instructors after creating new one:', refreshError);
       }
@@ -313,20 +334,9 @@ const Students = () => {
       setShowCreateInstructor(false);
     } catch (error: any) {
       console.error('Error creating instructor:', error);
-      const message =
-        error?.message ||
-        (error?.code === 'auth/email-already-in-use'
-          ? 'Email is already in use.'
-          : 'Failed to create instructor.');
+      const message = error?.message || 'Failed to create instructor.';
       setCreateInstructorError(message);
     } finally {
-      try {
-        const secondary = getApps().find((a) => a.name === 'secondary-create-instructor');
-        if (secondary) {
-          await deleteApp(secondary);
-        }
-      } catch {
-      }
       setCreatingInstructor(false);
     }
   };
@@ -955,7 +965,7 @@ const Students = () => {
                 const classSubmissions = await getSubmissionsByClassAssignment(recordingClassAssignmentId);
                 setStudentSubmissions(prev => ({
                   ...prev,
-                  [recordingClassAssignmentId]: classSubmissions,
+                  [recordingClassAssignmentId]: classSubmissions as any,
                 }));
 
                 setShowRecordingModal(false);

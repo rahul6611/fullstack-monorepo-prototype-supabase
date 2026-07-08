@@ -24,9 +24,9 @@ import {
   getRaagData, 
   updateRaagInfo, 
   addGatBandishEntry 
-} from '@music-app/firebase';
-import { createExerciseCollection } from '@music-app/firebase';
-import { uploadToCloudinary } from '@music-app/firebase';
+} from '@music-app/supabase';
+import { createExerciseCollection } from '@music-app/supabase';
+import { uploadToCloudinary } from '@music-app/supabase';
 import ExerciseCreationModal from '../../components/library/ExerciseCreationModal';
 
 export default function CreateItemScreen() {
@@ -232,21 +232,24 @@ export default function CreateItemScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1 }}
       >
-        <ScrollView contentContainerStyle={[
-          styles.scrollContainer,
-          isWebDesktop && {
-            maxWidth: 680,
-            width: '100%',
-            alignSelf: 'center',
-            marginTop: 24,
-            borderRadius: 24,
-            borderWidth: 1,
-            borderStyle: 'solid',
-            borderColor: theme.border,
-            padding: 24,
-            backgroundColor: theme.card,
-          }
-        ]}>
+        <ScrollView 
+          style={{ flex: 1 }}
+          contentContainerStyle={[
+            styles.scrollContainer,
+            isWebDesktop && {
+              maxWidth: 680,
+              width: '100%',
+              alignSelf: 'center',
+              marginTop: 24,
+              borderRadius: 24,
+              borderWidth: 1,
+              borderStyle: 'solid',
+              borderColor: theme.border,
+              padding: 24,
+              backgroundColor: theme.card,
+            }
+          ]}
+        >
         
           <View style={styles.header}>
             <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
@@ -519,3 +522,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+

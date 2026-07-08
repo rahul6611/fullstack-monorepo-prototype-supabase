@@ -92,12 +92,15 @@ const StudentsNew = () => {
 
         let studentList: Array<StudentUser & { firebaseUid: string }> = [];
 
-        if (data?.accountType === 'Instructor') {
-          studentList = await getInstructorStudents(currentUser.uid);
-        } else if (data?.accountType === 'Student' && data.instructorIds) {
-          for (const instructorId of data.instructorIds) {
+        const accountType = (data as any)?.accountType || (data as any)?.account_type;
+        const instructorIds = (data as any)?.instructorIds || (data as any)?.instructor_ids;
+
+        if (accountType === 'Instructor') {
+          studentList = (await getInstructorStudents(currentUser.uid)) as any;
+        } else if (accountType === 'Student' && instructorIds) {
+          for (const instructorId of instructorIds) {
             const list = await getInstructorStudents(instructorId);
-            studentList.push(...list);
+            studentList.push(...(list as any));
           }
           studentList = Array.from(
             new Map(studentList.map((s) => [s.firebaseUid, s])).values()
@@ -130,7 +133,7 @@ const StudentsNew = () => {
       try {
         setLoadingAssignments(true);
         const assignments = await getClassAssignmentsByStudent(studentId, instructorFilter);
-        setClassAssignments(assignments);
+        setClassAssignments(assignments as any);
 
         const submissions = await getSubmissionsByStudent(studentId, instructorFilter);
         const trackingMap: Record<string, { count: number; minutes: number }> = {};

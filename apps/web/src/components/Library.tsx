@@ -12,10 +12,11 @@ import { libraryData, type ExerciseCollection } from '../utils/libraryData';
 import { khyalNotationExerciseCollection, individualKhyalNotationExercises } from '../utils/khyalNotationExercises';
 import type { User } from '../types/user';
 import { fetchUserData, unhideSystemDefaultItemForUser } from '../services/userService';
-import { getAllRaags, type RaagData } from '../services/raagService';
+import { getAllRaags, subscribeToMusicItems, type RaagData } from '../services/raagService';
 import { getAllExercises, type ExerciseData } from '../services/exerciseService';
 import {
   getAllExerciseCollections,
+  subscribeToExerciseCollections,
   createExerciseCollection,
   type ExerciseCollectionData,
   type CollectionDifficultyLevel,
@@ -106,6 +107,18 @@ const Library = () => {
   const [loadingAssignments, setLoadingAssignments] = useState(false);
   const [recordingAssignmentId, setRecordingAssignmentId] = useState<string | null>(null);
   const [recordingClassAssignmentId, setRecordingClassAssignmentId] = useState<string | null>(null);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const triggerRefresh = useCallback(() => setRefreshTrigger(prev => prev + 1), []);
+
+  useEffect(() => {
+    const unsub1 = subscribeToMusicItems(triggerRefresh);
+    const unsub2 = subscribeToExerciseCollections(triggerRefresh);
+    return () => {
+      unsub1();
+      unsub2();
+    };
+  }, [triggerRefresh]);
+
   const [showRecordingModal, setShowRecordingModal] = useState(false);
   const [showExerciseModal, setShowExerciseModal] = useState(false);
   const [showCollectionSettingsModal, setShowCollectionSettingsModal] = useState(false);
@@ -246,7 +259,7 @@ const Library = () => {
     };
 
     loadFirebaseRaags();
-  }, []);
+  }, [refreshTrigger]);
 
   useEffect(() => {
     const loadFirebaseLayas = async () => {
@@ -262,7 +275,7 @@ const Library = () => {
     };
 
     if (isAuthorizedForLayaTihai) loadFirebaseLayas();
-  }, [isAuthorizedForLayaTihai]);
+  }, [isAuthorizedForLayaTihai, refreshTrigger]);
 
   useEffect(() => {
     const loadFirebaseTihais = async () => {
@@ -278,7 +291,7 @@ const Library = () => {
     };
 
     if (isAuthorizedForLayaTihai) loadFirebaseTihais();
-  }, [isAuthorizedForLayaTihai]);
+  }, [isAuthorizedForLayaTihai, refreshTrigger]);
 
   useEffect(() => {
     const loadFirebaseTaals = async () => {
@@ -294,7 +307,7 @@ const Library = () => {
     };
 
     loadFirebaseTaals();
-  }, []);
+  }, [refreshTrigger]);
 
   useEffect(() => {
     const loadFirebaseExercises = async () => {
@@ -310,7 +323,7 @@ const Library = () => {
     };
 
     loadFirebaseExercises();
-  }, []);
+  }, [refreshTrigger]);
 
   useEffect(() => {
     const loadFirebaseExerciseCollections = async () => {
@@ -326,7 +339,7 @@ const Library = () => {
     };
 
     loadFirebaseExerciseCollections();
-  }, []);
+  }, [refreshTrigger]);
 
   useEffect(() => {
     if (!isWestern || !currentUser) return;

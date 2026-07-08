@@ -2,8 +2,7 @@ import { View, Text, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Sty
 import { useRouter } from 'expo-router';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Feather } from '@expo/vector-icons';
-import { auth, db } from '@music-app/firebase';
-import { signOut } from 'firebase/auth';
+import { supabase } from '@music-app/supabase';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@music-app/store';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,18 +11,18 @@ import { useTheme } from '@music-app/store';
 import { 
   getInstructorInvitations, 
   StudentInvitation 
-} from '@music-app/firebase';
+} from '@music-app/supabase';
 import { 
   fetchUserData, 
   getInstructorStudents, 
   unlinkStudentFromInstructor, 
   updateUserPreferences 
-} from '@music-app/firebase';
+} from '@music-app/supabase';
 import { 
   schedulePracticeReminder, 
   cancelAllScheduledNotifications,
   triggerInstantNotification 
-} from '@music-app/firebase';
+} from '@music-app/supabase';
 
 export default function Profile() {
   const router = useRouter();
@@ -182,7 +181,7 @@ export default function Profile() {
       const confirmLogout = window.confirm('Are you sure you want to sign out?');
       if (confirmLogout) {
         try {
-          await signOut(auth);
+          await supabase.auth.signOut();
         } catch (e) {
           console.error('Error signing out:', e);
         }
@@ -197,7 +196,7 @@ export default function Profile() {
         style: 'destructive',
         onPress: async () => {
           try {
-            await signOut(auth);
+            await supabase.auth.signOut();
           } catch (e) {
             console.error('Error signing out:', e);
           }
@@ -256,7 +255,7 @@ export default function Profile() {
   return (
     <View style={styles.container}>
       <ScrollView 
-        showsVerticalScrollIndicator={false}
+        showsVerticalScrollIndicator={true}
         contentContainerStyle={
           isWebDesktop && {
             width: '100%',
@@ -496,7 +495,6 @@ export default function Profile() {
         </View>
       </ScrollView>
 
-      {/* Remove Confirmation Modal */}
       <Modal
         visible={!!removingStudent}
         transparent

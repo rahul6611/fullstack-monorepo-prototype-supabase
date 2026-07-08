@@ -23,6 +23,9 @@ import { useTheme } from '@music-app/store';
 import { useAuthStore } from '@music-app/store';
 import { 
   getRaagData, 
+  deleteRaag,
+  RaagData,
+  RaagUploadItem,
   getRaagUploads, 
   extractYouTubeId, 
   GatBandishEntry, 
@@ -33,10 +36,12 @@ import {
   addGatBandishEntry,
   addRaagUpload,
   getNotationByCompositionEntryId,
-  addRaagNotation
-} from '@music-app/firebase';
+  addRaagNotation,
+  subscribeToMusicItems,
+  subscribeToMusicItemUploads
+} from '@music-app/supabase';
 import { parseSocialVideo } from '@music-app/utils';
-import { fetchUserData } from '@music-app/firebase';
+import { fetchUserData } from '@music-app/supabase';
 import DeleteConfirmationModal from '../../components/library/DeleteConfirmationModal';
 import ShareWithStudentsModal from '../../components/library/ShareWithStudentsModal';
 import AddCompositionModal from '../../components/library/AddCompositionModal';
@@ -45,7 +50,7 @@ import SwarDetailValue from '../../components/library/SwarDetailValue';
 import NotationTableEnhanced from '../../components/notation/NotationTableEnhanced';
 import { parseNestedMusicInput } from '@music-app/utils';
 import { useCameraStore } from '@music-app/store';
-import { processCapturedMedia, VideoChapter } from '@music-app/firebase';
+import { processCapturedMedia, VideoChapter } from '@music-app/supabase';
 import VideoPlayerWithChapters from '../../components/video/VideoPlayerWithChapters';
 
 function buildSectionsFromNotationRows(notationRows: any[], fallbackSwarText?: string, beatsPerCycle: number = 16): any[] {
@@ -174,7 +179,13 @@ export default function ItemDetailScreen() {
 
   useEffect(() => {
     loadAllData();
-  }, [params.id]);
+    const unsub1 = subscribeToMusicItems(loadAllData);
+    const unsub2 = subscribeToMusicItemUploads(loadAllData);
+    return () => {
+      unsub1();
+      unsub2();
+    };
+  }, [params.id, currentUser]);
 
   const handleCameraCapture = async (uri: string) => {
     if (!params.id) return;
@@ -299,7 +310,7 @@ export default function ItemDetailScreen() {
           { text: "Cancel", style: "cancel" },
           { 
             text: "Save", 
-            onPress: async (newLabel) => {
+            onPress: async (newLabel?: string) => {
               if (!newLabel) return;
               updateSectionLabel(index, newLabel);
             }
@@ -328,7 +339,7 @@ export default function ItemDetailScreen() {
     const newRows = [...selectedNotation.notationData.notationRows];
     const newIndex = newRows.length;
     
-    const beats = selectedNotation.notationData.beatsPerCycle || selectedItem?.beats || 16;
+    const beats = selectedNotation.notationData.beatsPerCycle || (selectedItem as any)?.beats || 16;
     const emptyEntries = [];
     for (let i = 1; i <= beats; i++) {
       emptyEntries.push({ beat: i, swar: "" });
@@ -651,7 +662,7 @@ export default function ItemDetailScreen() {
           />
         </View>
       ) : (
-        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.content} showsVerticalScrollIndicator={true}>
           <View style={[styles.detailsCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
             <View style={styles.detailsHeader}>
               <Text style={[styles.detailsTitle, { color: theme.text }]}>Raag Features</Text>
@@ -660,7 +671,7 @@ export default function ItemDetailScreen() {
               </TouchableOpacity>
             </View>
             
-            {(raagData.detailTable || []).map((row, i) => (
+            {(raagData.detailTable || []).map((row: any, i: number) => (
               <View key={i} style={[styles.detailRow, i === 0 && { borderTopWidth: 0 }, { borderTopColor: theme.border }]}>
                 <Text style={[styles.detailFeature, { color: theme.textSecondary }]}>{row.feature}</Text>
                 <View style={styles.detailValueContainer}>
@@ -775,8 +786,8 @@ export default function ItemDetailScreen() {
                 canEdit={currentUser?.uid === playingMedia.uploadedBy || userData?.accountType === 'Instructor'}
                 updateOptions={{ collectionName, parentId: params.id as string }}
                 onChaptersUpdate={(updatedChapters) => {
-                  setMediaItems(prev => prev.map(m => m.id === playingMedia.id ? { ...m, chapters: updatedChapters } : m));
-                  setPlayingMedia(prev => ({ ...prev, chapters: updatedChapters }));
+                  setMediaItems((prev: any[]) => prev.map(m => m.id === playingMedia.id ? { ...m, chapters: updatedChapters } : m));
+                  setPlayingMedia((prev: any) => ({ ...prev, chapters: updatedChapters }));
                 }}
               />
             )}
@@ -817,7 +828,7 @@ export default function ItemDetailScreen() {
                 <View style={{ marginBottom: 16, padding: 12, backgroundColor: isDark ? '#111' : '#f8f9fa', borderRadius: 8 }}>
                    <Text style={{ fontSize: 18, fontWeight: '800', color: theme.text, marginBottom: 4 }}>{selectedItem.name}</Text>
                    <Text style={{ fontSize: 13, color: theme.textSecondary }}>
-                     {selectedItem.type} • {selectedItem.taal} — {selectedItem.beats} beats
+                     {selectedItem.type} • {selectedItem.taal} — {(selectedItem as any).beats} beats
                    </Text>
                 </View>
               )}
@@ -826,9 +837,9 @@ export default function ItemDetailScreen() {
                   sections={buildSectionsFromNotationRows(
                     selectedNotation.notationData?.notationRows || [],
                     selectedNotation.notationData?.swarText || selectedNotation.notationData?.notation,
-                    selectedNotation.notationData?.beatsPerCycle || selectedItem?.beats || 16
+                    selectedNotation.notationData?.beatsPerCycle || (selectedItem as any)?.beats || 16
                   )}
-                  beatsPerCycle={selectedNotation.notationData?.beatsPerCycle || selectedItem?.beats || 16}
+                  beatsPerCycle={selectedNotation.notationData?.beatsPerCycle || (selectedItem as any)?.beats || 16}
                   taalName={selectedItem?.taal || selectedNotation.notationData?.taal || selectedNotation.notationData?.taalName || "Teental"}
                   isAalap={selectedItem?.type === 'Aalap' || selectedNotation.notationData?.isAalap || false}
                   onDuplicateSection={userData?.accountType === 'Instructor' ? handleDuplicateSection : undefined}

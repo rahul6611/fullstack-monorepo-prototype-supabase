@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { supabase } from '../config/supabase';
 import { MdArrowBack, MdDragIndicator, MdMusicNote, MdLibraryBooks, MdPlayArrow, MdArticle, MdGraphicEq, MdTimer, MdQueueMusic } from 'react-icons/md';
 import { GoChevronLeft } from 'react-icons/go';
 import { useNavigationConfig } from '../hooks/useNavigationConfig';
@@ -63,13 +62,17 @@ const ModuleDetail = () => {
     if (!moduleId) return;
 
     const loadModule = async () => {
-      // First try Firebase
       try {
-        const moduleDocRef = doc(db, 'modules', moduleId);
-        const moduleDoc = await getDoc(moduleDocRef);
-        if (moduleDoc.exists()) {
-          const data = moduleDoc.data() as Module;
-          const fbModule: Module = { ...data, moduleId: moduleDoc.id };
+        const { data, error } = await supabase.from('modules').select('*').eq('id', moduleId).single();
+        if (error) throw error;
+        if (data) {
+          const fbModule: Module = {
+            moduleId: data.id,
+            moduleName: data.module_name,
+            createdBy: data.created_by,
+            moduleContentItems: data.module_content_items || [],
+            moduleContent: data.module_content || [],
+          } as any;
           setModule(fbModule);
 
           if (fbModule.moduleContentItems && fbModule.moduleContentItems.length > 0) {

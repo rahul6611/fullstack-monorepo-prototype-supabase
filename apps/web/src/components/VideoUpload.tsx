@@ -11,17 +11,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { fetchUserData } from "../services/userService";
 import { getCommunityPerformances, getStudentPerformances, shareInstructorMediaToCommunity } from "../services/performanceService";
 import { ROUTES } from "../utils/routes";
-import { db } from "../config/firebase";
-import {
-  collection,
-  addDoc,
-  onSnapshot,
-  serverTimestamp,
-  query,
-  orderBy,
-  where,
-  limit,
-} from "firebase/firestore";
+import { supabase } from "../config/supabase";
+
 import {
   formatFileSize,
 } from "../services/mediaUploadService";
@@ -446,106 +437,153 @@ const VideoUpload = () => {
   useEffect(() => {
     if (!currentUser || !userData) return;
     if (userData.accountType === 'Instructor' || userData.accountType === 'SuperAdmin') {
-      const q = query(
-        collection(db, "media"),
-        where("uploadedBy", "==", currentUser.uid),
-        limit(limitCount)
-      );
-      const unsub = onSnapshot(q, (snapshot) => {
-        const media = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        })).sort((a: any, b: any) => {
-          const dateA = a.createdAt?.toDate?.() || new Date(0);
-          const dateB = b.createdAt?.toDate?.() || new Date(0);
-          return dateB.getTime() - dateA.getTime();
-        });
-        setMediaList(media);
-        setHasMoreMedia(snapshot.docs.length === limitCount);
-      }, (error) => {
-        console.warn('Query with uploadedBy failed, using fallback:', error);
-        const fallbackQ = query(
-          collection(db, "media"),
-          orderBy("createdAt", "desc"),
-          limit(limitCount)
-        );
-        const fallbackUnsub = onSnapshot(fallbackQ, (snapshot) => {
-          const media = snapshot.docs
-            .map((doc) => ({
-              id: doc.id,
-              ...doc.data(),
-            }))
-            .filter((item: any) => !item.uploadedBy || item.uploadedBy === currentUser.uid);
+      const fetchMedia = async () => {
+        const { data } = await supabase
+          .from('media')
+          .select('*')
+          .eq('uploaded_by', currentUser.uid)
+          .order('created_at', { ascending: false })
+          .limit(limitCount);
+        if (data) {
+          const media = data.map((d: any) => ({
+            id: d.id,
+            url: d.url,
+            type: d.type,
+            fileName: d.file_name,
+            fileSize: d.file_size,
+            cloudinaryPublicId: d.cloudinary_public_id,
+            uploadedBy: d.uploaded_by,
+            createdAt: d.created_at,
+          }));
           setMediaList(media);
-          setHasMoreMedia(snapshot.docs.length === limitCount);
-        });
-        return () => fallbackUnsub();
-      });
-      return () => unsub();
+          setHasMoreMedia(data.length === limitCount);
+        }
+      };
+
+      fetchMedia();
+
+      const channel = supabase
+        .channel('media-updates')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'media', filter: `uploaded_by=eq.${currentUser.uid}` },
+          () => {
+            fetchMedia();
+          }
+        )
+        .subscribe();
+
+      return () => {
+        supabase.removeChannel(channel);
+      };
     }
   }, [currentUser, userData, limitCount]);
 
   useEffect(() => {
     setIsLoading(true);
-    const q = query(
-      collection(db, 'communityPosts'),
-      orderBy('createdAt', 'desc'),
-      limit(limitCount)
-    );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const posts = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as CommunityPost[];
-      setCommunityPosts(posts);
+    const fetchPosts = async () => {
+      const { data } = await supabase
+        .from('community_posts')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(limitCount);
+      if (data) {
+        const posts = data.map((d: any) => ({
+          id: d.id,
+          title: d.title,
+          content: d.content,
+          postType: d.post_type,
+          authorId: d.author_id,
+          authorName: d.author_name,
+          likesCount: d.likes_count,
+          commentsCount: d.comments_count,
+          likes: d.likes || [],
+          createdAt: d.created_at,
+        })) as any;
+        setCommunityPosts(posts);
+      }
       setIsLoading(false);
-    }, (error) => {
-      console.error('Error loading community posts:', error);
-      setIsLoading(false);
-    });
+    };
 
-    return () => unsubscribe();
+    fetchPosts();
+
+    const channel = supabase
+      .channel('posts-updates')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'community_posts' },
+        () => {
+          fetchPosts();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [limitCount]);
 
   useEffect(() => {
     if (!currentUser || !userData) return;
 
-    let q;
-    if (userData.accountType === 'Student') {
-      const instructorId = userData?.instructorIds?.[0] || '';
-      q = query(
-        collection(db, 'performances'),
-        where('instructorId', '==', instructorId),
-        limit(limitCount)
-      );
-    } else if (userData.accountType === 'Instructor' || userData.accountType === 'SuperAdmin') {
-      q = query(
-        collection(db, 'performances'),
-        where('instructorId', '==', currentUser.uid),
-        limit(limitCount)
-      );
-    } else {
-      return;
-    }
+    const fetchPerformances = async () => {
+      let instId = currentUser.uid;
+      if (userData.accountType === 'Student') {
+        const { data: linkData } = await supabase
+          .from('student_instructor_links')
+          .select('instructor_id')
+          .eq('student_id', currentUser.uid)
+          .eq('active_status', true)
+          .limit(1)
+          .single();
+        instId = linkData?.instructor_id || '';
+      }
 
-    const unsub = onSnapshot(q, (snapshot) => {
-      const performancesList = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })).sort((a: any, b: any) => {
-        const dateA = a.sharedAt?.toDate?.() || a.createdAt?.toDate?.() || new Date(0);
-        const dateB = b.sharedAt?.toDate?.() || b.createdAt?.toDate?.() || new Date(0);
-        return dateB.getTime() - dateA.getTime();
-      });
-      setPerformanceList(performancesList);
-      setHasMorePerformances(snapshot.docs.length === limitCount);
+      if (!instId) return;
+
+      const { data } = await supabase
+        .from('performances')
+        .select('*')
+        .eq('instructor_id', instId)
+        .order('created_at', { ascending: false })
+        .limit(limitCount);
+      if (data) {
+        const performancesList = data.map((d: any) => ({
+          id: d.id,
+          studentId: d.student_id,
+          studentName: d.student_name,
+          instructorId: d.instructor_id,
+          mediaUrl: d.media_url,
+          mediaType: d.media_type,
+          title: d.title,
+          likesCount: d.likes_count,
+          commentsCount: d.comments_count,
+          likes: d.likes || [],
+          createdAt: d.created_at,
+          isInstructorMedia: d.is_instructor_media,
+        }));
+        setPerformanceList(performancesList);
+        setHasMorePerformances(data.length === limitCount);
+      }
       setIsLoading(false);
-    }, (error) => {
-      console.error('Error loading performances:', error);
-      setIsLoading(false);
-    });
-    return () => unsub();
+    };
+
+    fetchPerformances();
+
+    const channel = supabase
+      .channel('performances-updates')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'performances' },
+        () => {
+          fetchPerformances();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [currentUser, userData, limitCount]);
 
   useEffect(() => {
@@ -609,13 +647,12 @@ const VideoUpload = () => {
         controller.signal
       );
 
-      await addDoc(collection(db, "media"), {
+      await supabase.from('media').insert({
         url: result.secure_url,
         type: result.type,
-        fileName: result.fileName,
-        fileSize: uploadProgress.fileSize,
-        uploadedBy: currentUser?.uid || '',
-        createdAt: serverTimestamp(),
+        file_name: result.fileName,
+        file_size: uploadProgress.fileSize,
+        uploaded_by: currentUser?.uid || null,
       });
 
       if (userData?.accountType === 'Instructor' && currentUser) {
@@ -675,18 +712,17 @@ const VideoUpload = () => {
       let youtubeId: string | null = data.youtubeId || null;
 
       if (data.type !== 'text') {
-        await addDoc(collection(db, "media"), {
+        await supabase.from('media').insert({
           url: data.url,
           type: data.type,
-          fileName: data.fileName || data.title,
+          file_name: data.fileName || data.title,
           title: data.title,
           notes: data.notes || '',
-          fileSize: data.fileSize || 0,
-          youtubeId: data.youtubeId || '',
-          uploadType: data.uploadType || '',
-          uploadedBy: currentUser?.uid || '',
-          uploadedByName: userDisplayName,
-          createdAt: serverTimestamp(),
+          file_size: data.fileSize || 0,
+          youtube_id: data.youtubeId || '',
+          upload_type: data.uploadType || '',
+          uploaded_by: currentUser?.uid || null,
+          uploaded_by_name: userDisplayName,
         });
         mediaUrl = data.url;
         mediaType = data.type === 'youtube' ? 'youtube' : (data.type as any);
@@ -715,7 +751,7 @@ const VideoUpload = () => {
           fileSize: data.fileSize || 0,
         });
       
-        const optimisticPost: CommunityPost = {
+        const optimisticPost: any = {
           id: `temp-${Date.now()}`,
           authorId: currentUser.uid,
           authorName: userDisplayName,
@@ -1494,8 +1530,6 @@ const VideoUpload = () => {
                   (selectedMedia.isPerformance || (selectedMedia as any).studentId ? 'performances' : 'media')
                 }
                 onCommentAdded={() => {
-                  // VideoUpload uses onSnapshot listeners, so real-time updates 
-                  // will happen automatically as Firestore doc updates.
                 }}
               />
             )}

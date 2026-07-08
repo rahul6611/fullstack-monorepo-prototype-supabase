@@ -1,5 +1,4 @@
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { supabase } from '../config/supabase';
 
 export type BolInstrument = 'tabla' | 'pakhawaj' | 'mridangam';
 
@@ -20,17 +19,15 @@ export interface CustomBolButton {
   options?: string[];
 }
 
-const FIELD = 'customBolButtons';
-
 export async function getCustomBolButtons(
   userId: string,
   instrument: BolInstrument
 ): Promise<CustomBolButton[]> {
   try {
-    const userDoc = await getDoc(doc(db, 'users', userId));
-    const data = userDoc.data();
-    const byInstrument = data?.[FIELD] as Record<BolInstrument, CustomBolButton[]> | undefined;
-    const list = byInstrument?.[instrument];
+    const { data, error } = await supabase.from('users').select('preferences').eq('id', userId).single();
+    if (error) throw error;
+    const customBol = data?.preferences?.customBolButtons;
+    const list = customBol?.[instrument];
     return Array.isArray(list) ? list : [];
   } catch (e) {
     console.error('Failed to get custom bol buttons:', e);
@@ -44,13 +41,25 @@ export async function setCustomBolButtons(
   buttons: CustomBolButton[]
 ): Promise<void> {
   try {
-    const ref = doc(db, 'users', userId);
-    const userDoc = await getDoc(ref);
-    const data = userDoc.data() || {};
-    const existing = (data[FIELD] as Record<BolInstrument, CustomBolButton[]>) || {};
-    await updateDoc(ref, {
-      [FIELD]: { ...existing, [instrument]: buttons },
-    });
+    const { data, error } = await supabase.from('users').select('preferences').eq('id', userId).single();
+    if (error && error.code !== 'PGRST116') throw error;
+    
+    const preferences = data?.preferences || {};
+    const existing = preferences.customBolButtons || {};
+    
+    const updatedPrefs = {
+      ...preferences,
+      customBolButtons: {
+        ...existing,
+        [instrument]: buttons,
+      },
+    };
+
+    const { error: updateErr } = await supabase
+      .from('users')
+      .update({ preferences: updatedPrefs })
+      .eq('id', userId);
+    if (updateErr) throw updateErr;
   } catch (e) {
     console.error('Failed to save custom bol buttons:', e);
     throw e;

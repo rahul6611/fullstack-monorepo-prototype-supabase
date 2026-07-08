@@ -18,7 +18,7 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTheme } from '@music-app/store';
 import { useAuthStore } from '@music-app/store';
-import { createModule, updateModule, getModuleData } from '@music-app/firebase';
+import { createModule, updateModule, getModuleData } from '@music-app/supabase';
 import ContentPickerModal from '../../components/modules/ContentPickerModal';
 import { ModuleDifficultyLevel, ModuleContentItem } from '@music-app/types';
 
@@ -152,19 +152,22 @@ export default function CreateModuleScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
         style={{ flex: 1 }}
       >
-        <ScrollView contentContainerStyle={[
-          styles.scroll,
-          isWebDesktop && {
-            width: '100%',
-            marginTop: 24,
-            borderRadius: 24,
-            borderWidth: 1,
-            borderStyle: 'solid',
-            borderColor: theme.border,
-            padding: 24,
-            backgroundColor: theme.card,
-          }
-        ]}>
+        <ScrollView 
+          style={{ flex: 1 }}
+          contentContainerStyle={[
+            styles.scroll,
+            isWebDesktop && {
+              width: '100%',
+              marginTop: 24,
+              borderRadius: 24,
+              borderWidth: 1,
+              borderStyle: 'solid',
+              borderColor: theme.border,
+              padding: 24,
+              backgroundColor: theme.card,
+            }
+          ]}
+        >
           <View style={styles.header}>
             <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
               <Feather name="chevron-left" size={28} color={theme.text} />

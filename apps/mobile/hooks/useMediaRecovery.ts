@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { checkPendingRecovery, processCapturedMedia, clearPendingUpload, MediaMetadata, UploadProgress } from '@music-app/firebase';
+import { checkPendingRecovery, processCapturedMedia, clearPendingUpload, MediaMetadata, UploadProgress } from '@music-app/supabase';
 import { Alert } from 'react-native';
 
 export const useMediaRecovery = () => {
@@ -55,3 +55,4 @@ export const useMediaRecovery = () => {
 
   return { pendingMedia, uploadProgress };
 };
+

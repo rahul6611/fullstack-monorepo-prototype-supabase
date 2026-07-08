@@ -1,13 +1,12 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal, KeyboardAvoidingView, Platform, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '@music-app/store';
+import { useTheme, useCameraStore, useAuthStore } from '@music-app/store';
 import React, { useState } from 'react';
 import MediaPostCreator from '../../components/community/MediaPostCreator';
 import MediaFeed from '../../components/community/MediaFeed';
 import { useMediaRecovery } from '../../hooks/useMediaRecovery';
-import { useCameraStore } from '@music-app/store';
-import { processCapturedMedia, UploadProgress } from '@music-app/firebase';
+import { processCapturedCommunityPostMedia, fetchUserData, type CommunityMediaType, type UploadProgress } from '@music-app/supabase';
 import { Alert } from 'react-native';
 
 export default function Community() {
@@ -18,6 +17,14 @@ export default function Community() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [isSheetVisible, setIsSheetVisible] = useState(false);
   const cameraStore = useCameraStore();
+  const { user } = useAuthStore();
+  const [profile, setProfile] = useState<any>(null);
+
+  React.useEffect(() => {
+    if (user?.uid) {
+      fetchUserData(user.uid).then(setProfile);
+    }
+  }, [user]);
 
   React.useEffect(() => {
     if (cameraStore.isActive) {
@@ -33,15 +40,27 @@ export default function Community() {
   };
 
   const uploadMedia = async (uri: string) => {
+    if (!user) return;
     try {
-      await processCapturedMedia(
+      const authorRole = profile?.accountType === 'Instructor' ? 'Instructor' : profile?.accountType === 'Student' ? 'Student' : 'Other';
+      const authorName = `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || user?.displayName || 'Anonymous';
+
+      await processCapturedCommunityPostMedia(
         uri,
-        cameraStore.mode,
+        cameraStore.mode as CommunityMediaType,
+        {
+          authorId: user.uid,
+          authorName,
+          authorRole,
+          postType: 'media',
+          title: `Capture ${new Date().toLocaleTimeString()}`,
+          text: '',
+        },
         (progress) => {
           console.log(`Upload progress: ${progress.progress}%`);
         },
-        (url) => {
-          Alert.alert('Success', `Camera recording uploaded successfully!`);
+        (postId) => {
+          Alert.alert('Success', `Camera recording posted successfully!`);
           handlePostComplete();
         },
         (error) => {

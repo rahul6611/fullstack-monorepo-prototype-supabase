@@ -4,7 +4,7 @@ import {
   getAllExercises,
   getAllExerciseCollections,
   getSharedItemIdsForStudent,
-} from '@music-app/firebase';
+} from '@music-app/supabase';
 
 export const mockRouterPush = jest.fn();
 

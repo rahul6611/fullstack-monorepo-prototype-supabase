@@ -9,7 +9,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '@music-app/store';
-import { getMediaFeed, toggleLike, addComment, subscribeToComments } from '@music-app/firebase';
+import { getCommunityPosts, subscribeToCommunityPosts, toggleLike, addComment, subscribeToComments } from '@music-app/supabase';
 import { useAuthStore } from '@music-app/store';
 import { parseSocialVideo, getSocialTypeLabel, SocialVideoType } from '@music-app/utils';
 import VideoPlayerWithChapters from '../video/VideoPlayerWithChapters';
@@ -27,57 +27,65 @@ export default function MediaFeed({ refreshTrigger }: { refreshTrigger: number }
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
 
-  const fetchFeed = async (isRefreshing = false) => {
-    if (isRefreshing) {
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-    }
-    
-    try {
-      const { items, lastDoc: newLastDoc } = await getMediaFeed(null, PAGE_SIZE);
-      setMediaItems(items);
-      setLastDoc(newLastDoc);
-      setHasMore(items.length === PAGE_SIZE);
-    } catch (error) {
-      console.error('Error in fetchFeed:', error);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
-
   const loadMore = async () => {
-    if (loadingMore || !hasMore || !lastDoc) return;
-    
-    setLoadingMore(true);
-    try {
-      const { items, lastDoc: newLastDoc } = await getMediaFeed(lastDoc, PAGE_SIZE);
-      
-      if (items.length > 0) {
-        setMediaItems(prev => {
-          const prevIds = new Set(prev.map(i => i.id));
-          const uniqueNewItems = items.filter(i => !prevIds.has(i.id));
-          return [...prev, ...uniqueNewItems];
-        });
-        setLastDoc(newLastDoc);
-        setHasMore(items.length === PAGE_SIZE);
-      } else {
-        setHasMore(false);
-      }
-    } catch (error) {
-      console.error('Error in loadMore:', error);
-    } finally {
-      setLoadingMore(false);
-    }
+    setHasMore(false);
   };
 
   useEffect(() => {
-    fetchFeed();
+    setLoading(true);
+    const unsubscribe = subscribeToCommunityPosts((posts) => {
+      const items = posts.map((post: any) => ({
+        id: post.id,
+        type: post.media_type || 'text',
+        url: post.media_url,
+        title: post.title,
+        notes: post.text_content,
+        createdAt: post.created_at,
+        likesCount: post.likes_count,
+        commentsCount: post.comments_count,
+        likes: post.likes,
+        createdBy: post.author_id,
+        authorName: post.author_name,
+        authorRole: post.author_role,
+        fileName: post.file_name,
+        fileSize: post.file_size,
+        youtubeId: post.youtube_id,
+      }));
+      setMediaItems(items);
+      setLoading(false);
+      setRefreshing(false);
+    });
+
+    return unsubscribe;
   }, [refreshTrigger]);
 
-  const onRefresh = () => {
-    fetchFeed(true);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      const posts = await getCommunityPosts();
+      const items = posts.map((post: any) => ({
+        id: post.id,
+        type: post.media_type || 'text',
+        url: post.media_url,
+        title: post.title,
+        notes: post.text_content,
+        createdAt: post.created_at,
+        likesCount: post.likes_count,
+        commentsCount: post.comments_count,
+        likes: post.likes,
+        createdBy: post.author_id,
+        authorName: post.author_name,
+        authorRole: post.author_role,
+        fileName: post.file_name,
+        fileSize: post.file_size,
+        youtubeId: post.youtube_id,
+      }));
+      setMediaItems(items);
+    } catch (error) {
+      console.error('Error on refresh:', error);
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const renderItem = ({ item }: { item: any }) => {
@@ -261,7 +269,11 @@ function SocialMediaContent({ item, theme }: { item: any; theme: any }) {
 function MediaCard({ item, theme }: { item: any; theme: any }) {
   const { user } = useAuthStore();
   const [localLikes, setLocalLikes] = useState(item.likesCount || 0);
-  const [localLiked, setLocalLiked] = useState(item.likes?.includes(user?.uid) || false);
+  const [localLiked, setLocalLiked] = useState(
+    Array.isArray(item.likes)
+      ? item.likes.includes(user?.uid)
+      : !!(user?.uid && item.likes && typeof item.likes === 'object' && item.likes[user.uid])
+  );
   const [localComments, setLocalComments] = useState(item.commentsCount || 0);
   const [showComments, setShowComments] = useState(false);
 
@@ -279,10 +291,10 @@ function MediaCard({ item, theme }: { item: any; theme: any }) {
     if (!user) return;
     const isLiked = localLiked;
     setLocalLiked(!isLiked);
-    setLocalLikes(prev => isLiked ? prev - 1 : prev + 1);
+    setLocalLikes((prev: number) => isLiked ? prev - 1 : prev + 1);
     
     try {
-      await toggleLike(item.id, user.uid, isLiked);
+      await toggleLike('communityPosts', item.id, user.uid);
     } catch (err) {
       setLocalLiked(isLiked);
       setLocalLikes(localLikes);
@@ -392,7 +404,7 @@ function MediaCard({ item, theme }: { item: any; theme: any }) {
         onClose={() => setShowComments(false)} 
         postId={item.id} 
         theme={theme}
-        onCommentSent={() => setLocalComments(prev => prev + 1)}
+        onCommentSent={() => setLocalComments((prev: number) => prev + 1)}
       />
     </View>
   );
@@ -427,7 +439,7 @@ function CommentModal({
     
     setSending(true);
     try {
-      await addComment(postId, user.uid, user.displayName || 'User', commentText.trim());
+      await addComment(postId, user.uid, user.displayName || 'User', commentText.trim(), 'communityPosts');
       setCommentText('');
       if (onCommentSent) onCommentSent();
     } catch (err) {
@@ -863,3 +875,4 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   }
 });
+

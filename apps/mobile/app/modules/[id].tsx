@@ -14,8 +14,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTheme } from '@music-app/store';
-import { getModuleData } from '@music-app/firebase';
-import { fetchUserData } from '@music-app/firebase';
+import { getModuleData } from '@music-app/supabase';
+import { fetchUserData } from '@music-app/supabase';
 import { useAuthStore } from '@music-app/store';
 import { Module, ModuleContentItem } from '@music-app/types';
 
@@ -44,7 +44,7 @@ export default function ModuleDetailScreen() {
         getModuleData(id!),
         fetchUserData(authUser.uid)
       ]);
-      setModule(data);
+      setModule(data as any);
       setUserData(userDoc);
     } catch (e) {
       console.error(e);
@@ -103,19 +103,22 @@ export default function ModuleDetailScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-      <ScrollView contentContainerStyle={[
-        styles.scroll,
-        isWebDesktop && {
-          width: '100%',
-          marginTop: 24,
-          borderRadius: 24,
-          borderWidth: 1,
-          borderStyle: 'solid',
-          borderColor: theme.border,
-          padding: 24,
-          backgroundColor: theme.card,
-        }
-      ]}>
+      <ScrollView 
+        style={{ flex: 1 }}
+        contentContainerStyle={[
+          styles.scroll,
+          isWebDesktop && {
+            width: '100%',
+            marginTop: 24,
+            borderRadius: 24,
+            borderWidth: 1,
+            borderStyle: 'solid',
+            borderColor: theme.border,
+            padding: 24,
+            backgroundColor: theme.card,
+          }
+        ]}
+      >
         <View style={styles.header}>
             <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
               <Feather name="chevron-left" size={28} color={theme.text} />

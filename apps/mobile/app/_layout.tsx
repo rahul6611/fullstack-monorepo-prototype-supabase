@@ -3,15 +3,17 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { View, StyleSheet, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { onAuthStateChanged } from 'firebase/auth';
-import { auth } from '@music-app/firebase';
-import { useAuthStore } from '@music-app/store';
 import { 
+  supabase,
+  initSqliteDb,
+  syncRemoteToLocal,
+  setupRealtimeSync,
   clearNotifications, 
   registerForPushNotificationsAsync,
   addNotificationReceivedListener,
   addNotificationResponseReceivedListener 
-} from '@music-app/firebase';
+} from '@music-app/supabase';
+import { useAuthStore } from '@music-app/store';
 import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import '../global.css';
@@ -42,29 +44,60 @@ export default function RootLayout() {
   }, [themeMode, setColorScheme]);
 
   useEffect(() => {
+    let authSubscription: { unsubscribe: () => void } | null = null;
+    let realtimeUnsubscribe: (() => void) | null = null;
+
     async function prepare() {
       try {
+        await initSqliteDb();
+
+        realtimeUnsubscribe = setupRealtimeSync();
+
         const delayPromise = new Promise(resolve => setTimeout(resolve, 2500));
-        
-        const authPromise = new Promise((resolve) => {
-          const unsubscribe = onAuthStateChanged(auth, (user) => {
-            setUser(user);
+
+        const authPromise = new Promise<void>(async (resolve) => {
+ 
+          const { data: { session } } = await supabase.auth.getSession();
+
+          const mappedUser = session?.user ? { ...session.user, uid: session.user.id } : null;
+          setUser(mappedUser as any);
+          setLoading(false);
+
+          if (session?.user?.id) {
+            syncRemoteToLocal(session.user.id).catch((e) => console.error('Initial sync failed:', e));
+          }
+
+          const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, newSession) => {
+            const newMappedUser = newSession?.user ? { ...newSession.user, uid: newSession.user.id } : null;
+            setUser(newMappedUser as any);
             setLoading(false);
-            resolve(unsubscribe);
+            if (newSession?.user?.id) {
+              syncRemoteToLocal(newSession.user.id).catch((e) => console.error('Auth state sync failed:', e));
+            }
           });
+
+          authSubscription = subscription;
+          resolve();
         });
 
-        const [unsubscribe] = await Promise.all([authPromise, delayPromise]);
-        
+        await Promise.all([authPromise, delayPromise]);
         setAppIsReady(true);
-        return () => (unsubscribe as () => void)();
       } catch (e) {
-        console.warn(e);
+        console.warn('Error during app layout prepare:', e);
         setAppIsReady(true);
       }
     }
 
     prepare();
+
+    return () => {
+      if (authSubscription) {
+        authSubscription.unsubscribe();
+      }
+      if (realtimeUnsubscribe) {
+        realtimeUnsubscribe();
+      }
+    };
   }, [setUser, setLoading]);
 
   useEffect(() => {

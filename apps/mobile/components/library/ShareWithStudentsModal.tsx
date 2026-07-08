@@ -12,8 +12,8 @@ import {
 } from 'react-native';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '@music-app/store';
-import { getInstructorStudents } from '@music-app/firebase';
-import { syncItemShareWithStudents, ShareItemType } from '@music-app/firebase';
+import { getInstructorStudents } from '@music-app/supabase';
+import { syncItemShareWithStudents, ShareItemType } from '@music-app/supabase';
 import type { StudentUser } from '@music-app/types';
 
 interface ShareWithStudentsModalProps {
@@ -345,3 +345,4 @@ const styles = StyleSheet.create({
 });
 
 export default ShareWithStudentsModal;
+

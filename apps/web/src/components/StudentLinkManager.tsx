@@ -19,7 +19,7 @@ const StudentLinkManager = ({ instructorId, onLinkSuccess }: StudentLinkManagerP
     const loadStudents = async () => {
       try {
         const allStudents = await fetchAllStudents();
-        setStudents(allStudents);
+        setStudents(allStudents as any);
       } catch (err) {
         console.error('Error loading students:', err);
       } finally {

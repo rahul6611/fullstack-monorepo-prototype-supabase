@@ -102,7 +102,7 @@ export const useNavigationConfig = (): TabConfig[] => {
 
       try {
         const userData = await fetchUserData(currentUser.uid);
-        const accountType = userData?.accountType || 'Instructor';
+        const accountType = (userData as any)?.accountType || (userData as any)?.account_type || 'Instructor';
         accountTypeCache.set(currentUser.uid, accountType as 'Student' | 'Instructor' | 'SuperAdmin');
         let config: TabConfig[];
         if (accountType === 'Student') {

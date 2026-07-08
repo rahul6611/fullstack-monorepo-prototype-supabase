@@ -61,7 +61,7 @@ export default function GlobalUploadProgress() {
             ) : mainUpload.status === 'processing' ? (
               <Ionicons name="sync" size={18} color={theme.primary} />
             ) : mainUpload.status === 'completed' ? (
-              <Ionicons name="checkmark-circle" size={18} color={theme.success || '#10b981'} />
+              <Ionicons name="checkmark-circle" size={18} color="#10b981" />
             ) : (
               <Ionicons name="alert-circle" size={18} color={theme.danger} />
             )}

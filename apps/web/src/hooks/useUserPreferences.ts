@@ -76,7 +76,7 @@ export function useUserPreferences(): UseUserPreferencesReturn {
     }
 
     try {
-      const userData = await fetchUserData(currentUser.uid) as User;
+      const userData = await fetchUserData(currentUser.uid) as any as User;
       setPreferences(userData?.preferences || null);
       setMusicSubStyleTypes(userData?.musicSubStyleTypes || []);
     
@@ -84,7 +84,7 @@ export function useUserPreferences(): UseUserPreferencesReturn {
         try {
           const emailPromises = userData.instructorIds.map(async (uid: string) => {
             const instructorData = await fetchUserData(uid);
-            return instructorData?.emailAddress?.trim().toLowerCase();
+            return (instructorData as any)?.emailAddress?.trim().toLowerCase() || (instructorData as any)?.email_address?.trim().toLowerCase();
           });
           const instructorEmails = await Promise.all(emailPromises);
           (userData as StudentUser).instructorEmails = instructorEmails.filter((e): e is string => !!e);

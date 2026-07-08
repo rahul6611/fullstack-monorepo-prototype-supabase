@@ -18,7 +18,7 @@ const UsersTable = () => {
     const loadUsers = async () => {
       try {
         const usersData = await fetchAllUsers();
-        setUsers(usersData);
+        setUsers(usersData as any);
         setError('');
       } catch (err) {
         setError('Failed to load users');

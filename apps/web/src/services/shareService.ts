@@ -1,6 +1,5 @@
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { db } from '../config/firebase';
-import type { StudentUser, StudentUserSharedItem, InstructorUser, InstructorUserSharedItem } from '../types/user';
+import { supabase } from '../config/supabase';
+import type { SharedItemRow } from '../types/database';
 
 export type ShareItemType = 'raag' | 'song' | 'taal' | 'exerciseCollection';
 
@@ -9,69 +8,60 @@ export const syncItemShareWithStudents = async (
   itemType: ShareItemType,
   itemId: string,
   studentIdsToShare: string[],
-  allContextStudentIds: string[]
+  allContextStudentIds: string[],
 ): Promise<void> => {
-  const writePromises = allContextStudentIds.map(async (studentId) => {
-    const shouldHaveShare = studentIdsToShare.includes(studentId);
+  const grantSet = new Set(studentIdsToShare);
 
-    const studentRef = doc(db, 'users', studentId);
-    const snap = await getDoc(studentRef);
-    if (!snap.exists()) return;
-
-    const data = snap.data() as StudentUser;
-    const existingItems: StudentUserSharedItem[] = data.sharedItems || [];
-
-    const existingItemIndex = existingItems.findIndex(
-      (item) =>
-        item.itemType === itemType &&
-        item.itemId === itemId &&
-        item.instructorId === instructorId
-    );
+  const writeOps = allContextStudentIds.map(async (studentId) => {
+    const shouldHaveShare = grantSet.has(studentId);
 
     if (shouldHaveShare) {
-      if (existingItemIndex === -1) {
-        const newItem: StudentUserSharedItem = {
-          itemType,
-          itemId,
-          instructorId,
-          createdAt: new Date().toISOString()
-        };
-        await updateDoc(studentRef, {
-          sharedItems: [...existingItems, newItem]
-        });
-      }
-     
+      const { error } = await supabase.from('shared_items').upsert(
+        {
+          student_id: studentId,
+          instructor_id: instructorId,
+          item_type: itemType,
+          item_id: itemId,
+        },
+        { onConflict: 'student_id,instructor_id,item_type,item_id', ignoreDuplicates: true },
+      );
+      if (error) console.error('Error sharing item with student:', error);
     } else {
-      if (existingItemIndex !== -1) {
-        const newItems = existingItems.filter((_, index) => index !== existingItemIndex);
-        await updateDoc(studentRef, {
-          sharedItems: newItems
-        });
-      }
+      const { error } = await supabase
+        .from('shared_items')
+        .delete()
+        .eq('student_id', studentId)
+        .eq('instructor_id', instructorId)
+        .eq('item_type', itemType)
+        .eq('item_id', itemId);
+      if (error) console.error('Error unsharing item from student:', error);
     }
   });
 
-  await Promise.all(writePromises);
+  await Promise.all(writeOps);
 };
 
 export const getSharedItemIdsForStudent = async (
   studentId: string,
-  itemType?: ShareItemType
+  itemType?: ShareItemType,
 ): Promise<string[]> => {
-  const studentRef = doc(db, 'users', studentId);
-  const snap = await getDoc(studentRef);
-  if (!snap.exists()) {
+  let query = supabase
+    .from('shared_items')
+    .select('item_id')
+    .eq('student_id', studentId);
+
+  if (itemType) {
+    query = query.eq('item_type', itemType);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    console.error('Error getting shared item IDs for student:', error);
     return [];
   }
 
-  const data = snap.data() as StudentUser;
-  const items: StudentUserSharedItem[] = data.sharedItems || [];
-
-  const filtered = itemType
-    ? items.filter((item) => item.itemType === itemType)
-    : items;
-
-  const ids = Array.from(new Set(filtered.map((item) => item.itemId)));
+  const ids = Array.from(new Set(data?.map((row) => row.item_id) ?? []));
   return ids;
 };
 
@@ -80,69 +70,58 @@ export const syncItemShareWithInstructors = async (
   itemType: ShareItemType,
   itemId: string,
   instructorIdsToShare: string[],
-  allContextInstructorIds: string[]
+  allContextInstructorIds: string[],
 ): Promise<void> => {
-  const writePromises = allContextInstructorIds.map(async (instructorId) => {
-    const shouldHaveShare = instructorIdsToShare.includes(instructorId);
+  const grantSet = new Set(instructorIdsToShare);
 
-    const instructorRef = doc(db, 'users', instructorId);
-    const snap = await getDoc(instructorRef);
-    if (!snap.exists()) return;
-
-    const data = snap.data() as InstructorUser;
-    const existingItems: InstructorUserSharedItem[] = data.sharedItemsFromStudents || [];
-
-    const existingItemIndex = existingItems.findIndex(
-      (item) =>
-        item.itemType === itemType &&
-        item.itemId === itemId &&
-        item.studentId === studentId
-    );
+  const writeOps = allContextInstructorIds.map(async (instructorId) => {
+    const shouldHaveShare = grantSet.has(instructorId);
 
     if (shouldHaveShare) {
-      if (existingItemIndex === -1) {
-        const newItem: InstructorUserSharedItem = {
-          itemType,
-          itemId,
-          studentId,
-          createdAt: new Date().toISOString()
-        };
-        await updateDoc(instructorRef, {
-          sharedItemsFromStudents: [...existingItems, newItem]
-        });
-      }
+      await supabase.from('shared_items').upsert(
+        {
+          student_id: studentId,
+          instructor_id: instructorId,
+          item_type: itemType,
+          item_id: itemId,
+        },
+        { onConflict: 'student_id,instructor_id,item_type,item_id', ignoreDuplicates: true },
+      );
     } else {
-      if (existingItemIndex !== -1) {
-        const newItems = existingItems.filter((_, index) => index !== existingItemIndex);
-        await updateDoc(instructorRef, {
-          sharedItemsFromStudents: newItems
-        });
-      }
+      await supabase
+        .from('shared_items')
+        .delete()
+        .eq('student_id', studentId)
+        .eq('instructor_id', instructorId)
+        .eq('item_type', itemType)
+        .eq('item_id', itemId);
     }
   });
 
-  await Promise.all(writePromises);
+  await Promise.all(writeOps);
 };
 
 export const getSharedItemIdsForInstructor = async (
   instructorId: string,
-  itemType?: ShareItemType
+  itemType?: ShareItemType,
 ): Promise<string[]> => {
-  const instructorRef = doc(db, 'users', instructorId);
-  const snap = await getDoc(instructorRef);
-  if (!snap.exists()) {
+  let query = supabase
+    .from('shared_items')
+    .select('item_id')
+    .eq('instructor_id', instructorId);
+
+  if (itemType) {
+    query = query.eq('item_type', itemType);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    console.error('Error getting shared item IDs for instructor:', error);
     return [];
   }
 
-  const data = snap.data() as InstructorUser;
-  const items: InstructorUserSharedItem[] = data.sharedItemsFromStudents || [];
-
-  const filtered = itemType
-    ? items.filter((item) => item.itemType === itemType)
-    : items;
-
-  const ids = Array.from(new Set(filtered.map((item) => item.itemId)));
-  return ids;
+  return Array.from(new Set(data?.map((row) => row.item_id) ?? []));
 };
 
 export const syncGatBandishEditAccess = async (
@@ -151,182 +130,82 @@ export const syncGatBandishEditAccess = async (
   itemId: string,
   gatBandishId: string,
   studentIdsToGrant: string[],
-  allContextStudentIds: string[]
+  allContextStudentIds: string[],
 ): Promise<void> => {
-  const writePromises = allContextStudentIds.map(async (studentId) => {
-    const shouldHaveAccess = studentIdsToGrant.includes(studentId);
-
-    const studentRef = doc(db, 'users', studentId);
-    const snap = await getDoc(studentRef);
-    if (!snap.exists()) return;
-
-    const data = snap.data() as StudentUser;
-    const existingItems: StudentUserSharedItem[] = data.sharedItems || [];
-    const sharedItemIndex = existingItems.findIndex(
-      (item) =>
-        item.itemType === itemType &&
-        item.itemId === itemId &&
-        item.instructorId === instructorId
-    );
-
-    const legacyRaagIndex =
-      itemType !== 'raag'
-        ? existingItems.findIndex(
-            (item) =>
-              item.itemType === 'raag' &&
-              item.itemId === itemId &&
-              item.instructorId === instructorId
-          )
-        : -1;
-
-    let nextItems: StudentUserSharedItem[];
-
-    if (shouldHaveAccess) {
-      if (sharedItemIndex === -1 && legacyRaagIndex === -1) {
-        const newItem: StudentUserSharedItem = {
-          itemType,
-          itemId,
-          instructorId,
-          createdAt: new Date().toISOString(),
-          editAccessGatBandishIds: [gatBandishId]
-        };
-        nextItems = [...existingItems, newItem];
-      } else {
-        const indexToUpdate = sharedItemIndex !== -1 ? sharedItemIndex : legacyRaagIndex;
-        const existing = existingItems[indexToUpdate];
-        const existingIds = existing.editAccessGatBandishIds || [];
-        if (existingIds.includes(gatBandishId)) {
-          if (legacyRaagIndex !== -1 && sharedItemIndex === -1 && itemType !== 'raag') {
-            const migrated: StudentUserSharedItem = {
-              ...existing,
-              itemType,
-              editAccessGatBandishIds: existingIds
-            };
-            nextItems = [...existingItems];
-            nextItems[legacyRaagIndex] = migrated;
-            await updateDoc(studentRef, { sharedItems: nextItems });
-          }
-          return;
-        }
-
-        const updated: StudentUserSharedItem = {
-          ...existing,
-          itemType: sharedItemIndex !== -1 ? existing.itemType : itemType,
-          editAccessGatBandishIds: [...existingIds, gatBandishId]
-        };
-        nextItems = [...existingItems];
-        nextItems[indexToUpdate] = updated;
-      }
-    } else {
-      const indexToUpdate =
-        sharedItemIndex !== -1 ? sharedItemIndex : legacyRaagIndex;
-      if (indexToUpdate === -1) return;
-
-      const existing = existingItems[indexToUpdate];
-      const existingIds = existing.editAccessGatBandishIds || [];
-      if (!existingIds.includes(gatBandishId)) return;
-
-      const updatedIds = existingIds.filter((id) => id !== gatBandishId);
-      const updated: StudentUserSharedItem = {
-        ...existing,
-        editAccessGatBandishIds: updatedIds
-      };
-      nextItems = [...existingItems];
-      nextItems[indexToUpdate] = updated;
-    }
-
-    await updateDoc(studentRef, { sharedItems: nextItems });
-  });
-
-  await Promise.all(writePromises);
-};
-
-export const syncExerciseCollectionEditAccess = async (
-  instructorId: string,
-  collectionId: string,
-  studentIdsToGrant: string[],
-  allContextStudentIds: string[]
-): Promise<void> => {
-  const collectionRef = doc(db, 'exerciseCollections', collectionId);
-  const collectionSnap = await getDoc(collectionRef);
-  const existingEditIds: string[] = collectionSnap.exists()
-    ? (collectionSnap.data()?.editAccessStudentIds || [])
-    : [];
-
   const grantSet = new Set(studentIdsToGrant);
-  let nextEditIds = [...existingEditIds];
-  allContextStudentIds.forEach((studentId) => {
-    if (grantSet.has(studentId)) {
-      if (!nextEditIds.includes(studentId)) {
-        nextEditIds.push(studentId);
-      }
-    } else {
-      nextEditIds = nextEditIds.filter((id) => id !== studentId);
-    }
-  });
 
-  const writePromises = allContextStudentIds.map(async (studentId) => {
+  const writeOps = allContextStudentIds.map(async (studentId) => {
     const shouldHaveAccess = grantSet.has(studentId);
 
-    const studentRef = doc(db, 'users', studentId);
-    const snap = await getDoc(studentRef);
-    if (!snap.exists()) return;
-
-    const data = snap.data() as StudentUser;
-    const existingItems: StudentUserSharedItem[] = data.sharedItems || [];
-    const itemIndex = existingItems.findIndex(
-      (item) =>
-        item.itemType === 'exerciseCollection' &&
-        item.itemId === collectionId &&
-        item.instructorId === instructorId
-    );
-
-    let nextItems: StudentUserSharedItem[];
+    const { data: existing } = await supabase
+      .from('shared_items')
+      .select('id, edit_access_gat_bandish_ids')
+      .eq('student_id', studentId)
+      .eq('instructor_id', instructorId)
+      .eq('item_type', itemType)
+      .eq('item_id', itemId)
+      .single();
 
     if (shouldHaveAccess) {
-      if (itemIndex === -1) {
-        const newItem: StudentUserSharedItem = {
-          itemType: 'exerciseCollection',
-          itemId: collectionId,
-          instructorId,
-          createdAt: new Date().toISOString(),
-          hasEditAccess: true
-        };
-        nextItems = [...existingItems, newItem];
+      if (!existing) {
+        await supabase.from('shared_items').insert({
+          student_id: studentId,
+          instructor_id: instructorId,
+          item_type: itemType,
+          item_id: itemId,
+          edit_access_gat_bandish_ids: [gatBandishId],
+        });
       } else {
-        const existing = existingItems[itemIndex];
-        if (existing.hasEditAccess === true) return;
-
-        const updated: StudentUserSharedItem = {
-          ...existing,
-          hasEditAccess: true
-        };
-        nextItems = [...existingItems];
-        nextItems[itemIndex] = updated;
+        const currentIds: string[] = existing.edit_access_gat_bandish_ids ?? [];
+        if (!currentIds.includes(gatBandishId)) {
+          await supabase
+            .from('shared_items')
+            .update({ edit_access_gat_bandish_ids: [...currentIds, gatBandishId] })
+            .eq('id', existing.id);
+        }
       }
     } else {
-      nextEditIds = nextEditIds.filter((id) => id !== studentId);
-
-      if (itemIndex === -1) return;
-
-      const existing = existingItems[itemIndex];
-      if (!existing.hasEditAccess) return;
-
-      const updated: StudentUserSharedItem = {
-        ...existing,
-        hasEditAccess: false
-      };
-      nextItems = [...existingItems];
-      nextItems[itemIndex] = updated;
+      if (existing) {
+        const updated = (existing.edit_access_gat_bandish_ids ?? []).filter(
+          (id: string) => id !== gatBandishId,
+        );
+        await supabase
+          .from('shared_items')
+          .update({ edit_access_gat_bandish_ids: updated })
+          .eq('id', existing.id);
+      }
     }
-
-    await updateDoc(studentRef, { sharedItems: nextItems });
   });
 
-  await Promise.all(writePromises);
-
-  if (collectionSnap.exists()) {
-    await updateDoc(collectionRef, { editAccessStudentIds: nextEditIds });
-  }
+  await Promise.all(writeOps);
 };
+  
+export const syncExerciseCollectionEditAccess = async (
+  _instructorId: string,
+  collectionId: string,
+  studentIdsToGrant: string[],
+  allContextStudentIds: string[],
+): Promise<void> => {
+  const { data: collection } = await supabase
+    .from('exercise_collections')
+    .select('edit_access_student_ids')
+    .eq('id', collectionId)
+    .single();
 
+  const existing: string[] = collection?.edit_access_student_ids ?? [];
+  const grantSet = new Set(studentIdsToGrant);
+
+  let next = [...existing];
+  allContextStudentIds.forEach((studentId) => {
+    if (grantSet.has(studentId)) {
+      if (!next.includes(studentId)) next.push(studentId);
+    } else {
+      next = next.filter((id) => id !== studentId);
+    }
+  });
+
+  await supabase
+    .from('exercise_collections')
+    .update({ edit_access_student_ids: next })
+    .eq('id', collectionId);
+};

@@ -1,15 +1,5 @@
-import { db } from '../config/firebase';
+import { supabase } from '../config/supabase';
 import { updateCommentsCount } from './socialService';
-import {
-  collection,
-  addDoc,
-  getDocs,
-  query,
-  where,
-  orderBy,
-  serverTimestamp,
-  onSnapshot,
-} from 'firebase/firestore';
 
 export interface MediaComment {
   id: string;
@@ -20,6 +10,15 @@ export interface MediaComment {
   createdAt: any;
 }
 
+const mapComment = (row: any): MediaComment => ({
+  id: row.id,
+  mediaId: row.media_id,
+  authorId: row.author_id,
+  authorName: row.author_name,
+  text: row.text_content,
+  createdAt: row.created_at,
+});
+
 export const addMediaComment = async (
   mediaId: string,
   authorId: string,
@@ -29,19 +28,21 @@ export const addMediaComment = async (
   parentPath?: string[]
 ): Promise<string> => {
   try {
-    const docRef = await addDoc(collection(db, 'mediaComments'), {
-      mediaId,
-      authorId,
-      authorName,
-      text,
-      createdAt: serverTimestamp(),
-    });
+    const dbData = {
+      media_id: mediaId,
+      author_id: authorId,
+      author_name: authorName,
+      text_content: text,
+    };
+
+    const { data, error } = await supabase.from('media_comments').insert(dbData).select('id').single();
+    if (error) throw error;
 
     if (targetCollection) {
       await updateCommentsCount(targetCollection, mediaId, parentPath);
     }
 
-    return docRef.id;
+    return data.id;
   } catch (error) {
     console.error('Error adding media comment:', error);
     throw error;
@@ -52,23 +53,35 @@ export const subscribeToMediaComments = (
   mediaId: string,
   onUpdate: (comments: MediaComment[]) => void
 ) => {
-  const q = query(
-    collection(db, 'mediaComments'),
-    where('mediaId', '==', mediaId)
-  );
+  const channel = supabase
+    .channel(`comments-${mediaId}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'media_comments', filter: `media_id=eq.${mediaId}` },
+      async () => {
+        const { data } = await supabase
+          .from('media_comments')
+          .select('*')
+          .eq('media_id', mediaId)
+          .order('created_at', { ascending: true });
+        onUpdate((data ?? []).map(mapComment));
+      }
+    )
+    .subscribe();
 
-  return onSnapshot(q, (snapshot) => {
-    const comments = snapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data({ serverTimestamps: 'estimate' }),
-    })) as MediaComment[];
-
-    comments.sort((a, b) => {
-      const dateA = a.createdAt?.toDate ? a.createdAt.toDate() : (a.createdAt instanceof Date ? a.createdAt : new Date(0));
-      const dateB = b.createdAt?.toDate ? b.createdAt.toDate() : (b.createdAt instanceof Date ? b.createdAt : new Date(0));
-      return dateA.getTime() - dateB.getTime();
+  // Initial load
+  supabase
+    .from('media_comments')
+    .select('*')
+    .eq('media_id', mediaId)
+    .order('created_at', { ascending: true })
+    .then(({ data }) => {
+      if (data) {
+        onUpdate(data.map(mapComment));
+      }
     });
 
-    onUpdate(comments);
-  });
+  return () => {
+    supabase.removeChannel(channel);
+  };
 };

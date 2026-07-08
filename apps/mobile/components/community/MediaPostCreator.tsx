@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, Modal, ActivityIndicator, TextInput, Image } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
-import { useTheme } from '@music-app/store';
-import { MediaType, pickMedia, recordMedia, processCapturedMedia, UploadProgress, saveSocialToFirebase } from '@music-app/firebase';
+import { useTheme, useCameraStore, useAuthStore } from '@music-app/store';
+import { pickMedia, createCommunityPost, processCapturedCommunityPostMedia, fetchUserData, type CommunityMediaType, type UploadProgress } from '@music-app/supabase';
 import { AudioRecorder, AudioModule, useAudioRecorder, RecordingPresets } from 'expo-audio';
-import { useCameraStore } from '@music-app/store';
 import { parseSocialVideo, getSocialTypeLabel, SocialVideoType } from '@music-app/utils';
 
 export type MediaCreatorResult = {
@@ -31,7 +30,7 @@ export default function MediaPostCreator({
   showSocialLinks = false
 }: MediaPostCreatorProps) {
   const theme = useTheme();
-  const [selectedType, setSelectedType] = useState<MediaType | 'social'>('video');
+  const [selectedType, setSelectedType] = useState<CommunityMediaType | 'social'>('video');
   const [title, setTitle] = useState('');
   const [socialUrl, setSocialUrl] = useState('');
   const [isRecording, setIsRecording] = useState(false);
@@ -40,8 +39,16 @@ export default function MediaPostCreator({
   const [isSaving, setIsSaving] = useState(false);
   const timerRef = React.useRef<NodeJS.Timeout | null>(null);
   const cameraStore = useCameraStore();
+  const { user } = useAuthStore();
+  const [profile, setProfile] = useState<any>(null);
 
-  const mediaTypes: { label: string; value: MediaType | 'social'; icon: any }[] = [
+  React.useEffect(() => {
+    if (user?.uid) {
+      fetchUserData(user.uid).then(setProfile);
+    }
+  }, [user]);
+
+  const mediaTypes: { label: string; value: CommunityMediaType | 'social'; icon: any }[] = [
     { label: 'Video', value: 'video', icon: 'videocam' },
     { label: 'Audio', value: 'audio', icon: 'mic' },
     { label: 'Image', value: 'image', icon: 'image' },
@@ -59,9 +66,24 @@ export default function MediaPostCreator({
         Alert.alert('Invalid Link', 'Please enter a valid YouTube, Facebook, Instagram, or TikTok URL');
         return;
       }
+      if (!user) return;
       setIsSaving(true);
       try {
-        await saveSocialToFirebase(socialUrl, parsed.type, title);
+        const authorRole = profile?.accountType === 'Instructor' ? 'Instructor' : profile?.accountType === 'Student' ? 'Student' : 'Other';
+        const authorName = `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || user?.displayName || 'Anonymous';
+
+        await createCommunityPost({
+          authorId: user.uid,
+          authorName,
+          authorRole,
+          postType: 'media',
+          title: title || 'Social Video',
+          text: '',
+          mediaType: parsed.type as CommunityMediaType,
+          mediaUrl: socialUrl,
+          youtubeId: parsed.type === 'youtube' ? parsed.id : null,
+        });
+
         if (onSuccess) {
           onSuccess({
             type: parsed.type,
@@ -80,7 +102,7 @@ export default function MediaPostCreator({
       return;
     }
 
-    const uri = await pickMedia(selectedType as MediaType);
+    const uri = await pickMedia(selectedType as CommunityMediaType);
     if (uri) {
       if (onComplete) onComplete();
       await uploadMedia(uri);
@@ -88,16 +110,28 @@ export default function MediaPostCreator({
   };
 
   const uploadMedia = async (uri: string) => {
+    if (!user) return;
     try {
-      await processCapturedMedia(
+      const authorRole = profile?.accountType === 'Instructor' ? 'Instructor' : profile?.accountType === 'Student' ? 'Student' : 'Other';
+      const authorName = `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || user?.displayName || 'Anonymous';
+
+      await processCapturedCommunityPostMedia(
         uri,
-        selectedType as MediaType,
+        selectedType as CommunityMediaType,
+        {
+          authorId: user.uid,
+          authorName,
+          authorRole,
+          postType: 'media',
+          title: title || 'Shared Media',
+          text: '',
+        },
         (progress) => {},
-        (url) => {
+        (postId) => {
           if (onSuccess) {
             onSuccess({
               type: selectedType,
-              url: url,
+              url: uri,
               title: title,
               fileName: uri.split('/').pop()
             });
@@ -116,7 +150,7 @@ export default function MediaPostCreator({
     setRecordingDuration(0);
     timerRef.current = setInterval(() => {
       setRecordingDuration((prev) => prev + 1);
-    }, 1000);
+    }, 1000) as any;
   };
 
   const stopTimer = () => {
@@ -245,7 +279,7 @@ export default function MediaPostCreator({
                 />
               ) : (
                 <View style={styles.previewPlaceholder}>
-                  <Ionicons name="logo-social" size={32} color={theme.primary} />
+                  <Ionicons name="link" size={32} color={theme.primary} />
                   <Text style={[styles.previewText, { color: theme.textSecondary }]}>
                     {getSocialTypeLabel(parseSocialVideo(socialUrl)!.type)} Link Detected
                   </Text>
@@ -411,3 +445,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   }
 });
+

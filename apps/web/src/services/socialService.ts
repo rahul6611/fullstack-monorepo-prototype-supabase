@@ -1,225 +1,115 @@
-import { db } from '../config/firebase';
-import {
-  doc,
-  updateDoc,
-  increment,
-  arrayUnion,
-  arrayRemove,
-  getDoc,
-  runTransaction,
-  collection,
-  query,
-  where,
-  getCountFromServer
-} from 'firebase/firestore';
+import { supabase } from '../config/supabase';
 
-/**
- * Toggle like for a document in any collection
- */
+type LikeableTable =
+  | 'performances'
+  | 'community_posts'
+  | 'music_item_uploads'
+  | 'gat_bandish_media';
+
+const COLLECTION_TABLE_MAP: Record<string, LikeableTable> = {
+  performances: 'performances',
+  communityPosts: 'community_posts',
+  uploads: 'music_item_uploads',
+  media: 'music_item_uploads',
+};
+
+
+const resolveTable = (collectionName: string): LikeableTable | null => {
+  return (COLLECTION_TABLE_MAP[collectionName] as LikeableTable) ?? null;
+};
+
+
 export const toggleLike = async (
   collectionName: string,
   docId: string,
   userId: string,
-  parentPath?: string[] // For nested subcollections: e.g. ['raags', raagId, 'gatBandish', entryId]
+  _parentPath?: string[], // Retained for API compatibility; not needed in relational model
 ): Promise<void> => {
-  try {
-    let docRef;
-    if (parentPath && parentPath.length > 0) {
-      const fullPath = [...parentPath, collectionName, docId].join('/');
-      docRef = doc(db, fullPath);
-    } else {
-      docRef = doc(db, collectionName, docId);
-    }
+  const table = resolveTable(collectionName);
+  if (!table) {
+    console.warn(`toggleLike: unknown collection "${collectionName}"`);
+    return;
+  }
 
-    await runTransaction(db, async (transaction) => {
-      const docSnap = await transaction.get(docRef);
-      if (!docSnap.exists()) {
-        throw new Error('Document does not exist');
-      }
+  // Fetch current likes
+  const { data: current, error: fetchError } = await (supabase
+    .from(table)
+    .select('likes') as any)
+    .eq('id', docId)
+    .single();
 
-      const data = docSnap.data() as any;
-      const likes = data?.likes || {};
-      const isLiked = !!likes[userId];
-      
-      const newLikes = { ...likes };
-      if (isLiked) {
-        delete newLikes[userId];
-      } else {
-        newLikes[userId] = true;
-      }
+  if (fetchError) {
+    console.error('Error fetching likes:', fetchError);
+    throw fetchError;
+  }
 
-      const newLikesCount = Object.keys(newLikes).length;
+  const likes: Record<string, boolean> = { ...(current?.likes ?? {}) };
+  if (likes[userId]) {
+    delete likes[userId];
+  } else {
+    likes[userId] = true;
+  }
 
-      let sourceSnap = null;
-      if ((collectionName === 'performances' || collectionName === 'communityPosts') && data.sourceDocPath) {
-        const sourceDocRef = doc(db, `${data.sourceDocPath}/${docId}`);
-        sourceSnap = await transaction.get(sourceDocRef);
-      }
+  const { error: updateError } = await (supabase
+    .from(table)
+    .update({ likes, updated_at: new Date().toISOString() }) as any)
+    .eq('id', docId);
 
-      let perfSnap = null;
-      let communitySnap = null;
-      if (collectionName === 'uploads' || collectionName === 'media') {
-        const perfRef = doc(db, 'performances', docId);
-        const communityRef = doc(db, 'communityPosts', docId);
-        [perfSnap, communitySnap] = await Promise.all([
-          transaction.get(perfRef),
-          transaction.get(communityRef)
-        ]);
-      }
-
-      transaction.update(docRef, {
-        likes: newLikes,
-        likesCount: newLikesCount,
-        updatedAt: new Date()
-      });
-
-      if (sourceSnap && sourceSnap.exists()) {
-        transaction.update(sourceSnap.ref, {
-          likes: newLikes,
-          likesCount: newLikesCount,
-          updatedAt: new Date()
-        });
-      }
-      
-      if (perfSnap && perfSnap.exists()) {
-        transaction.update(perfSnap.ref, {
-          likes: newLikes,
-          likesCount: newLikesCount,
-          updatedAt: new Date()
-        });
-      }
-
-      if (communitySnap && communitySnap.exists()) {
-        transaction.update(communitySnap.ref, {
-          likes: newLikes,
-          likesCount: newLikesCount,
-          updatedAt: new Date()
-        });
-      }
-    });
-  } catch (error) {
-    console.error('Error toggling like:', error);
-    throw error;
+  if (updateError) {
+    console.error('Error updating likes:', updateError);
+    throw updateError;
   }
 };
 
-/**
- * Update comments count for a document
+
  */
 export const updateCommentsCount = async (
   collectionName: string,
   docId: string,
-  parentPath?: string[]
+  _parentPath?: string[],
 ): Promise<void> => {
-  try {
-    let docRef;
-    if (parentPath && parentPath.length > 0) {
-      const fullPath = [...parentPath, collectionName, docId].join('/');
-      docRef = doc(db, fullPath);
-    } else {
-      docRef = doc(db, collectionName, docId);
-    }
+  const { count, error: countError } = await supabase
+    .from('media_comments')
+    .select('*', { count: 'exact', head: true })
+    .eq('media_id', docId);
 
-    const q = query(collection(db, 'mediaComments'), where('mediaId', '==', docId));
-    const snapshot = await getCountFromServer(q);
-    const actualCount = snapshot.data().count;
-
-    console.log('Refreshing comments count for:', docRef.path, 'to actual count:', actualCount);
-
-    await updateDoc(docRef, {
-      commentsCount: actualCount,
-      updatedAt: new Date()
-    });
-
-    // SYNC LOGIC: Sync comments count to linked docs
-    const docSnap = await getDoc(docRef);
-    const data = docSnap.exists() ? docSnap.data() as any : null;
-
-    if (collectionName === 'performances' && data?.sourceDocPath) {
-      const sourceDocRef = doc(db, `${data.sourceDocPath}/${docId}`);
-      try {
-        await updateDoc(sourceDocRef, {
-          commentsCount: actualCount,
-          updatedAt: new Date()
-        });
-      } catch (e) {}
-    } else if (collectionName === 'uploads' || collectionName === 'media') {
-      const perfRef = doc(db, 'performances', docId);
-      try {
-        await updateDoc(perfRef, {
-          commentsCount: actualCount,
-          updatedAt: new Date()
-        });
-      } catch (e) {}
-    } else if (collectionName === 'communityPosts') {
-      if (data?.sourceDocPath) {
-         const sourceDocRef = doc(db, `${data.sourceDocPath}/${docId}`);
-         try {
-           await updateDoc(sourceDocRef, {
-             commentsCount: actualCount,
-             updatedAt: new Date()
-           });
-         } catch (e) {}
-      }
-    }
-  } catch (error) {
-    console.error('Error updating comments count:', error);
+  if (countError) {
+    console.error('Error counting comments:', countError);
+    return;
   }
+
+  const actualCount = count ?? 0;
+  await _updateCommentsCountOnTable(collectionName, docId, actualCount);
 };
-/**
- * Correct/Sync comments count for a document
- */
+
+
+
 export const syncCommentsCount = async (
   collectionName: string,
   docId: string,
   actualCount: number,
-  parentPath?: string[]
+  _parentPath?: string[],
 ): Promise<void> => {
-  try {
-    let docRef;
-    if (parentPath && parentPath.length > 0) {
-      const fullPath = [...parentPath, collectionName, docId].join('/');
-      docRef = doc(db, fullPath);
-    } else {
-      docRef = doc(db, collectionName, docId);
-    }
+  await _updateCommentsCountOnTable(collectionName, docId, actualCount);
+};
 
-    const docSnap = await getDoc(docRef);
-    const data = docSnap.exists() ? docSnap.data() as any : null;
+const _updateCommentsCountOnTable = async (
+  collectionName: string,
+  docId: string,
+  count: number,
+): Promise<void> => {
+  const table = resolveTable(collectionName);
+  if (!table) {
+    console.warn(`syncCommentsCount: unknown collection "${collectionName}"`);
+    return;
+  }
 
-    await updateDoc(docRef, {
-      commentsCount: actualCount,
-      updatedAt: new Date()
-    });
-    console.log('Synced comments count for:', docRef.path, 'to', actualCount);
+  const { error } = await (supabase
+    .from(table)
+    .update({ comments_count: count, updated_at: new Date().toISOString() }) as any)
+    .eq('id', docId);
 
-    // SYNC LOGIC
-    if (collectionName === 'performances' && data?.sourceDocPath) {
-      const sourceDocRef = doc(db, `${data.sourceDocPath}/${docId}`);
-      await updateDoc(sourceDocRef, {
-        commentsCount: actualCount,
-        updatedAt: new Date()
-      });
-    } else if (collectionName === 'uploads' || collectionName === 'media') {
-      const perfRef = doc(db, 'performances', docId);
-      try {
-        await updateDoc(perfRef, {
-          commentsCount: actualCount,
-          updatedAt: new Date()
-        });
-      } catch (e) {}
-    } else if (collectionName === 'communityPosts') {
-      if (data?.sourceDocPath) {
-         const sourceDocRef = doc(db, `${data.sourceDocPath}/${docId}`);
-         try {
-           await updateDoc(sourceDocRef, {
-             commentsCount: actualCount,
-             updatedAt: new Date()
-           });
-         } catch (e) {}
-      }
-    }
-  } catch (error) {
+  if (error) {
     console.error('Error syncing comments count:', error);
   }
 };

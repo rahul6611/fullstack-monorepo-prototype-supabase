@@ -39,7 +39,7 @@
       "**/__tests__/**/*.test.ts"
     ],
     "moduleNameMapper": {
-      "^@music-app/firebase$": "<rootDir>/../../packages/firebase/src",
+      "^@music-app/supabase$": "<rootDir>/../../packages/supabase/src",
       "^@music-app/store$": "<rootDir>/../../packages/store/src",
       "^@music-app/types$": "<rootDir>/../../packages/music-types/src",
       "^@music-app/utils$": "<rootDir>/../../packages/music-utils/src"
@@ -72,7 +72,7 @@
     "@expo/metro-runtime": "^6.1.2",
     "@expo/vector-icons": "^15.1.1",
     "@jitsi/react-sdk": "^1.4.4",
-    "@music-app/firebase": "*",
+    "@music-app/supabase": "*",
     "@music-app/store": "*",
     "@music-app/types": "*",
     "@music-app/utils": "*",
@@ -97,7 +97,6 @@
     "expo-status-bar": "~3.0.9",
     "expo-updates": "~29.0.17",
     "expo-video": "~3.0.16",
-    "firebase": "^12.11.0",
     "metro-runtime": "^0.84.4",
     "nativewind": "^4.2.3",
     "react": "19.1.0",

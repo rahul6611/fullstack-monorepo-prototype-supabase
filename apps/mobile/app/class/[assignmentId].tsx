@@ -16,7 +16,7 @@ import { useAuthStore, useTheme } from '@music-app/store';
 import {
   getClassAssignmentById,
   ensureJitsiRoomForAssignment,
-} from '@music-app/firebase';
+} from '@music-app/supabase';
 import type { ClassAssignment } from '@music-app/types';
 import ClassContentPanel from '../../components/class/ClassContentPanel';
 import JitsiMeetingView from '../../components/class/JitsiMeetingView';
@@ -37,7 +37,7 @@ export default function LiveClassScreen() {
   const { width } = useWindowDimensions();
   const isWide = width >= 768;
 
-  const [assignment, setAssignment] = useState<ClassAssignment | null>(null);
+  const [assignment, setAssignment] = useState<any>(null);
   const [roomName, setRoomName] = useState('');
   const [loading, setLoading] = useState(true);
   const [contentOpen, setContentOpen] = useState(isWide);

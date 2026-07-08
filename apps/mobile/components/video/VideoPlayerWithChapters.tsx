@@ -15,7 +15,7 @@ import {
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Ionicons, Feather, MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '@music-app/store';
-import { VideoChapter, updateChapters } from '@music-app/firebase';
+import { VideoChapter, updateChapters } from '@music-app/supabase';
 import { useAuthStore } from '@music-app/store';
 
 const SKIP_SECONDS = 3;
@@ -654,3 +654,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   }
 });
+

@@ -18,7 +18,7 @@ import {
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAuthStore } from '@music-app/store';
 import { useTheme } from '@music-app/store';
-import { fetchUserData, getInstructorStudents } from '@music-app/firebase';
+import { fetchUserData, getInstructorStudents } from '@music-app/supabase';
 import PracticeTrackModal from './PracticeTrackModal';
 import {
   getClassAssignmentsByStudent,
@@ -28,7 +28,7 @@ import {
   duplicatePracticePlan,
   createClassAssignment,
   updateClassAssignment,
-} from '@music-app/firebase';
+} from '@music-app/supabase';
 import WeeklyPracticePlanModal, { type PracticePart } from './WeeklyPracticePlanModal';
 import type { StudentUser } from '@music-app/types';
 import type { ClassAssignment, AssignmentItem, AssignmentSubmission } from '@music-app/types';
@@ -162,7 +162,7 @@ const StudentsNew = () => {
       try {
         setLoadingAssignments(true);
         const assignments = await getClassAssignmentsByStudent(studentId);
-        setClassAssignments(assignments);
+        setClassAssignments(assignments as any);
 
         const submissions = await getSubmissionsByStudent(studentId);
         const trackingMap: Record<string, { count: number; minutes: number }> = {};
@@ -751,7 +751,7 @@ const StudentsNew = () => {
                     .filter(a => a.minutes === mins)
                     .map(a => ({
                         id: a.id,
-                        contentType: a.type,
+                        contentType: a.type as any,
                         contentId: a.itemId,
                         contentName: a.title,
                         bpms: Array.isArray(a.bpm) ? a.bpm : (a.bpm ? [a.bpm] : [30]),
@@ -1291,3 +1291,4 @@ const styles = StyleSheet.create({
 });
 
 export default StudentsNew;
+

@@ -1,5 +1,4 @@
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { supabase } from '../config/supabase';
 
 export interface ContentManagementData {
   musicStyles: string[];
@@ -20,7 +19,7 @@ export interface ContentManagementLog {
 }
 
 /**
- * Save content management data to Firebase
+ * Save content management data to Supabase
  */
 export const saveContentManagementData = async (
   data: Omit<ContentManagementData, 'timestamp' | 'userId' | 'userEmail'>,
@@ -28,16 +27,22 @@ export const saveContentManagementData = async (
   userEmail?: string
 ): Promise<string> => {
   try {
-    const contentData: ContentManagementData = {
-      ...data,
-      timestamp: serverTimestamp(),
-      userId,
-      userEmail,
+    const dbData = {
+      music_styles: data.musicStyles,
+      category_types: data.categoryTypes,
+      content_type: data.contentType,
+      user_id: userId || null,
+      user_email: userEmail || null,
     };
 
-    const docRef = await addDoc(collection(db, 'contentManagement'), contentData);
-    console.log('✅ Content management data saved:', docRef.id);
-    return docRef.id;
+    const { data: insertedData, error } = await supabase
+      .from('content_management')
+      .insert(dbData)
+      .select('id')
+      .single();
+    if (error) throw error;
+    console.log('✅ Content management data saved to Supabase:', insertedData.id);
+    return insertedData.id;
   } catch (error: any) {
     console.error('❌ Failed to save content management data:', error);
     throw new Error(`Failed to save: ${error.message || 'Unknown error'}`);
@@ -45,7 +50,7 @@ export const saveContentManagementData = async (
 };
 
 /**
- * Log content management actions
+ * Log content management actions in Supabase
  */
 export const logContentManagementAction = async (
   action: string,
@@ -55,23 +60,28 @@ export const logContentManagementAction = async (
   metadata?: Record<string, any>
 ): Promise<string> => {
   try {
-    const logEntry: ContentManagementLog = {
+    const logData = {
       action,
       data: {
-        ...data,
-        timestamp: serverTimestamp(),
-        userId,
-        userEmail,
+        musicStyles: data.musicStyles,
+        categoryTypes: data.categoryTypes,
+        contentType: data.contentType,
+        userId: userId || null,
+        userEmail: userEmail || null,
       },
-      timestamp: serverTimestamp(),
-      userId,
-      userEmail,
-      metadata,
+      user_id: userId || null,
+      user_email: userEmail || null,
+      metadata: metadata || {},
     };
 
-    const docRef = await addDoc(collection(db, 'contentManagementLogs'), logEntry);
-    console.log('✅ Content management action logged:', docRef.id);
-    return docRef.id;
+    const { data: insertedLog, error } = await supabase
+      .from('content_management_logs')
+      .insert(logData)
+      .select('id')
+      .single();
+    if (error) throw error;
+    console.log('✅ Content management action logged in Supabase:', insertedLog.id);
+    return insertedLog.id;
   } catch (error: any) {
     console.error('❌ Failed to log content management action:', error);
     throw new Error(`Failed to log: ${error.message || 'Unknown error'}`);

@@ -3,9 +3,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Link, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@music-app/firebase';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { supabase } from '@music-app/supabase';
+import { SafeAreaView } from 'react-native';
 import React from 'react';
 
 export default function Login() {
@@ -21,7 +20,8 @@ export default function Login() {
     setLoading(true);
     setError('');
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+      if (authError) throw authError;
       router.replace('/(tabs)/library');
     } catch (err: any) {
       setError(err.message || 'Invalid email or password');
@@ -44,7 +44,7 @@ export default function Login() {
             style={styles.keyboardView}
           >
             <ScrollView 
-              showsVerticalScrollIndicator={false}
+              showsVerticalScrollIndicator={true}
               contentContainerStyle={styles.scrollContent}
               keyboardShouldPersistTaps="handled"
             >

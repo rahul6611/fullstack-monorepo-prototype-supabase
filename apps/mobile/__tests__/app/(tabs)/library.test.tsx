@@ -1,7 +1,7 @@
 import './library.setup';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react-native';
-import { getAllRaags } from '@music-app/firebase';
+import { getAllRaags } from '@music-app/supabase';
 import Library from '../../../app/(tabs)/library';
 import {
   mockRouterPush,
@@ -156,7 +156,7 @@ describe('Library screen (React Native)', () => {
   it('shows only owned or shared raags for a student', async () => {
     mockAuthUser.uid = 'student-1';
     setupFirebaseMocks(studentProfile);
-    const { getSharedItemIdsForStudent } = require('@music-app/firebase');
+    const { getSharedItemIdsForStudent } = require('@music-app/supabase');
     (getSharedItemIdsForStudent as jest.Mock).mockResolvedValue(['raag-bhairav']);
 
     render(<Library />);

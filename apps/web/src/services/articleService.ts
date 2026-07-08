@@ -1,26 +1,39 @@
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  where,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-} from 'firebase/firestore';
-import { v4 as uuidv4 } from 'uuid';
-import { db } from '../config/firebase';
+import { supabase } from '../config/supabase';
 import type { ArticleData, ArticleSection } from '../types/article';
 import { getArticleHeroImage } from '../utils/articleMedia';
 
-const COLLECTION_NAME = 'articles';
+const generateUUID = () => {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+    const r = (Math.random() * 16) | 0,
+      v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+};
+
+const mapArticle = (row: any): ArticleData | null => {
+  if (!row) return null;
+  return {
+    id: row.id,
+    title: row.title,
+    headerOrder: row.header_order || [],
+    bannerImage: row.banner_image,
+    bannerVideo: row.banner_video,
+    bannerEmbedUrl: row.banner_embed_url,
+    bannerSocialType: row.banner_social_type,
+    sections: row.sections || [],
+    creationMode: row.creation_mode,
+    pdfUrl: row.pdf_url,
+    heroImage: row.hero_image,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+};
 
 const sanitizeSections = (sections: ArticleSection[]): ArticleSection[] =>
   sections.map((section, index) => {
     const cleaned: Record<string, unknown> = {
-      id: section.id || uuidv4(),
+      id: section.id || generateUUID(),
       type: section.type,
       order: section.order ?? index,
     };
@@ -33,28 +46,25 @@ const sanitizeSections = (sections: ArticleSection[]): ArticleSection[] =>
   });
 
 export const createArticle = async (
-  input: Omit<ArticleData, 'id' | 'createdAt' | 'updatedAt'>,
+  input: Omit<ArticleData, 'id' | 'createdAt' | 'updatedAt'>
 ): Promise<string> => {
   if (!input.createdBy) {
     throw new Error('AUTH_REQUIRED');
   }
 
-  const articleId = uuidv4();
-  const articleRef = doc(db, COLLECTION_NAME, articleId);
-
-  await setDoc(articleRef, {
+  const articleId = generateUUID();
+  const dbData = {
     id: articleId,
     title: input.title.trim() || 'Untitled',
-    headerOrder: input.headerOrder ?? ['title', 'header'],
-    bannerImage: input.bannerImage || '',
-    bannerVideo: input.bannerVideo ?? null,
-    ...(input.bannerEmbedUrl ? { bannerEmbedUrl: input.bannerEmbedUrl } : {}),
-    ...(input.bannerSocialType ? { bannerSocialType: input.bannerSocialType } : {}),
+    header_order: input.headerOrder ?? ['title', 'header'],
+    banner_image: input.bannerImage || '',
+    banner_video: input.bannerVideo ?? null,
+    banner_embed_url: input.bannerEmbedUrl || null,
+    banner_social_type: input.bannerSocialType || null,
     sections: sanitizeSections(input.sections ?? []),
-    creationMode: input.creationMode ?? 'content',
-    pdfUrl: input.pdfUrl || '',
-    ...(input.uploadFileType ? { uploadFileType: input.uploadFileType } : {}),
-    heroImage:
+    creation_mode: input.creationMode ?? 'content',
+    pdf_url: input.pdfUrl || '',
+    hero_image:
       input.heroImage ||
       getArticleHeroImage({
         heroImage: '',
@@ -63,10 +73,11 @@ export const createArticle = async (
         bannerSocialType: input.bannerSocialType,
         sections: input.sections,
       }),
-    createdBy: input.createdBy,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
+    created_by: input.createdBy,
+  };
+
+  const { error } = await supabase.from('articles').insert(dbData);
+  if (error) throw error;
 
   return articleId;
 };
@@ -74,22 +85,25 @@ export const createArticle = async (
 export const getAllArticles = async (createdBy?: string): Promise<ArticleData[]> => {
   if (!createdBy) return [];
 
-  const colRef = collection(db, COLLECTION_NAME);
-  const q = query(colRef, where('createdBy', '==', createdBy));
-  const snapshot = await getDocs(q);
-  const articles = snapshot.docs.map((d) => ({
-    id: d.id,
-    ...(d.data() as Omit<ArticleData, 'id'>),
-  })) as ArticleData[];
+  const { data, error } = await supabase
+    .from('articles')
+    .select('*')
+    .eq('created_by', createdBy);
+  if (error) throw error;
 
-  return articles.sort((a, b) => a.title.localeCompare(b.title));
+  return (data ?? [])
+    .map(mapArticle)
+    .filter(Boolean)
+    .sort((a: any, b: any) => a.title.localeCompare(b.title)) as ArticleData[];
 };
 
 export const getArticle = async (articleId: string): Promise<ArticleData | null> => {
-  const ref = doc(db, COLLECTION_NAME, articleId);
-  const snap = await getDoc(ref);
-  if (!snap.exists()) return null;
-  return { id: snap.id, ...(snap.data() as Omit<ArticleData, 'id'>) };
+  const { data, error } = await supabase.from('articles').select('*').eq('id', articleId).single();
+  if (error) {
+    if (error.code === 'PGRST116') return null;
+    throw error;
+  }
+  return mapArticle(data);
 };
 
 type ArticleUpdateInput = Partial<
@@ -102,7 +116,6 @@ type ArticleUpdateInput = Partial<
     | 'sections'
     | 'creationMode'
     | 'pdfUrl'
-    | 'uploadFileType'
     | 'heroImage'
   >
 > & {
@@ -112,31 +125,26 @@ type ArticleUpdateInput = Partial<
 
 export const updateArticle = async (
   articleId: string,
-  updates: ArticleUpdateInput,
+  updates: ArticleUpdateInput
 ): Promise<void> => {
-  const ref = doc(db, COLLECTION_NAME, articleId);
-  const updateData: Record<string, unknown> = { updatedAt: serverTimestamp() };
+  const dbUpdates: any = { id: articleId, updated_at: new Date().toISOString() };
 
-  if (updates.title !== undefined) updateData.title = updates.title;
-  if (updates.headerOrder !== undefined) updateData.headerOrder = updates.headerOrder;
-  if (updates.bannerImage !== undefined) updateData.bannerImage = updates.bannerImage;
-  if (updates.bannerVideo !== undefined) updateData.bannerVideo = updates.bannerVideo;
-  if (updates.bannerEmbedUrl !== undefined) {
-    updateData.bannerEmbedUrl = updates.bannerEmbedUrl || null;
-  }
-  if (updates.bannerSocialType !== undefined) {
-    updateData.bannerSocialType = updates.bannerSocialType || null;
-  }
-  if (updates.sections !== undefined) updateData.sections = sanitizeSections(updates.sections);
-  if (updates.creationMode !== undefined) updateData.creationMode = updates.creationMode;
-  if (updates.pdfUrl !== undefined) updateData.pdfUrl = updates.pdfUrl;
-  if (updates.uploadFileType !== undefined) updateData.uploadFileType = updates.uploadFileType;
-  if (updates.heroImage !== undefined) updateData.heroImage = updates.heroImage;
+  if (updates.title !== undefined) dbUpdates.title = updates.title;
+  if (updates.headerOrder !== undefined) dbUpdates.header_order = updates.headerOrder;
+  if (updates.bannerImage !== undefined) dbUpdates.banner_image = updates.bannerImage;
+  if (updates.bannerVideo !== undefined) dbUpdates.banner_video = updates.bannerVideo;
+  if (updates.bannerEmbedUrl !== undefined) dbUpdates.banner_embed_url = updates.bannerEmbedUrl || null;
+  if (updates.bannerSocialType !== undefined) dbUpdates.banner_social_type = updates.bannerSocialType || null;
+  if (updates.sections !== undefined) dbUpdates.sections = sanitizeSections(updates.sections);
+  if (updates.creationMode !== undefined) dbUpdates.creation_mode = updates.creationMode;
+  if (updates.pdfUrl !== undefined) dbUpdates.pdf_url = updates.pdfUrl;
+  if (updates.heroImage !== undefined) dbUpdates.hero_image = updates.heroImage;
 
-  await updateDoc(ref, updateData);
+  const { error } = await supabase.from('articles').update(dbUpdates).eq('id', articleId);
+  if (error) throw error;
 };
 
 export const deleteArticle = async (articleId: string): Promise<void> => {
-  const ref = doc(db, COLLECTION_NAME, articleId);
-  await deleteDoc(ref);
+  const { error } = await supabase.from('articles').delete().eq('id', articleId);
+  if (error) throw error;
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   View, 
   Text, 
@@ -14,18 +14,23 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useTheme } from '@music-app/store';
 import { useAuthStore } from '@music-app/store';
-import { fetchUserData } from '@music-app/firebase';
-import { getAllRaags } from '@music-app/firebase';
-import { getAllExercises } from '@music-app/firebase';
-import { getAllExerciseCollections } from '@music-app/firebase';
+import { 
+  fetchUserData, 
+  getAllRaags, 
+  getAllExercises, 
+  getAllExerciseCollections, 
+  syncRemoteToLocal,
+  subscribeToMusicItems,
+  subscribeToExerciseCollections
+} from '@music-app/supabase';
 import { categoriesConfig, getVisibleLibraryCategories } from '@music-app/utils';
 import CategoryPills from '../../components/library/CategoryPills';
 import LibraryCard from '../../components/library/LibraryCard';
 import AssignmentsList from '../../components/library/AssignmentsList';
-import { getSharedItemIdsForStudent } from '@music-app/firebase';
+import { getSharedItemIdsForStudent } from '@music-app/supabase';
 
 const getClassAssignmentsByStudent = async (uid: string) => []; 
 
@@ -55,6 +60,10 @@ export default function Library() {
     else setLoading(true);
 
     try {
+      if (isRefreshing) {
+        await syncRemoteToLocal(currentUser.uid).catch(console.error);
+      }
+
       let currentUData = userData;
       if (!currentUData) {
         currentUData = await fetchUserData(currentUser.uid);
@@ -133,8 +142,19 @@ export default function Library() {
     }
   };
 
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [currentUser, activeCategory])
+  );
+
   useEffect(() => {
-    loadData();
+    const unsub1 = subscribeToMusicItems(loadData);
+    const unsub2 = subscribeToExerciseCollections(loadData);
+    return () => {
+      unsub1();
+      unsub2();
+    };
   }, [currentUser, activeCategory]);
 
   const handleItemPress = (item: any) => {
@@ -204,7 +224,7 @@ export default function Library() {
       ) : (
         Platform.OS === 'web' ? (
           <ScrollView
-            showsVerticalScrollIndicator={false}
+            showsVerticalScrollIndicator={true}
             contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
             refreshControl={
               <RefreshControl
@@ -236,7 +256,7 @@ export default function Library() {
             numColumns={2}
             contentContainerStyle={styles.listContainer}
             columnWrapperStyle={styles.columnWrapper}
-            showsVerticalScrollIndicator={false}
+            showsVerticalScrollIndicator={true}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}

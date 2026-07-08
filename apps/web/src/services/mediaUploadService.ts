@@ -1,5 +1,4 @@
-import { db } from '../config/firebase';
-import { collection, addDoc, serverTimestamp, deleteDoc, doc } from 'firebase/firestore';
+import { supabase } from '../config/supabase';
 
 const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
 const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
@@ -270,28 +269,31 @@ export const saveToFirebase = async (
   type: string
 ): Promise<string> => {
   try {
-    const docData = {
+    const user = (await supabase.auth.getUser()).data.user;
+    const dbData = {
       url: cloudinaryResponse.secure_url,
       type: type,
-      fileName: fileName,
-      fileSize: fileSize,
-      cloudinaryPublicId: cloudinaryResponse.public_id,
-      createdAt: serverTimestamp(),
+      file_name: fileName,
+      file_size: fileSize,
+      cloudinary_public_id: cloudinaryResponse.public_id,
+      uploaded_by: user?.id || null,
     };
 
-    const docRef = await addDoc(collection(db, "media"), docData);
-    console.log('✅ Firebase save successful, doc ID:', docRef.id);
-    return docRef.id;
+    const { data, error } = await supabase.from('media').insert(dbData).select('id').single();
+    if (error) throw error;
+    console.log('✅ Supabase media save successful, ID:', data.id);
+    return data.id;
   } catch (error: any) {
-    console.error('❌ Firebase save failed:', error);
-    throw new Error(`Firebase error: ${error.message || 'Unknown error'}`);
+    console.error('❌ Supabase media save failed:', error);
+    throw new Error(`Supabase error: ${error.message || 'Unknown error'}`);
   }
 };
 
 export const deleteMediaFromFirebase = async (mediaId: string): Promise<void> => {
   try {
-    await deleteDoc(doc(db, "media", mediaId));
-    console.log('✅ Media deleted from Firebase');
+    const { error } = await supabase.from('media').delete().eq('id', mediaId);
+    if (error) throw error;
+    console.log('✅ Media deleted from Supabase');
   } catch (error: any) {
     console.error('❌ Delete failed:', error);
     throw new Error(`Delete error: ${error.message || 'Unknown error'}`);

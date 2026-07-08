@@ -3,10 +3,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Link, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { auth, db } from '@music-app/firebase';
-import { doc, setDoc } from 'firebase/firestore';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { supabase, localDb } from '@music-app/supabase';
+import { SafeAreaView } from 'react-native';
 import React from 'react';
 
 export default function Signup() {
@@ -27,21 +25,38 @@ export default function Signup() {
     setLoading(true);
     setError('');
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
-
-      await updateProfile(user, {
-        displayName: `${firstName} ${lastName}`
-      });
-
-      await setDoc(doc(db, 'users', user.uid), {
-        firstName,
-        lastName,
+      const { data: authData, error: authError } = await supabase.auth.signUp({
         email,
-        accountType: 'Student',
-        musicStyles: [],
-        createdAt: new Date().toISOString()
+        password,
+        options: {
+          data: {
+            first_name: firstName,
+            last_name: lastName,
+            account_type: 'Student',
+          }
+        }
       });
+      if (authError) throw authError;
+
+      const user = authData.user;
+      if (!user) throw new Error('User creation failed');
+
+      const userProfile = {
+        id: user.id,
+        first_name: firstName,
+        last_name: lastName,
+        email_address: email.toLowerCase().trim(),
+        account_type: 'Student',
+        music_sub_style_types: [],
+        created_at: new Date().toISOString()
+      };
+
+      const { error: dbError } = await supabase.from('users').upsert(userProfile);
+      if (dbError) throw dbError;
+
+      if (Platform.OS !== 'web') {
+        await localDb.insert('users', userProfile);
+      }
 
       router.replace('/(tabs)/library');
     } catch (err: any) {
@@ -65,7 +80,7 @@ export default function Signup() {
             style={styles.keyboardView}
           >
             <ScrollView
-              showsVerticalScrollIndicator={false}
+              showsVerticalScrollIndicator={true}
               contentContainerStyle={styles.scrollContent}
               keyboardShouldPersistTaps="handled"
             >

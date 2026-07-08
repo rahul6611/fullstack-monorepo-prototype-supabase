@@ -17,9 +17,8 @@ import {
 import { Ionicons, Feather, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '@music-app/store';
-import { uploadToCloudinary } from '@music-app/firebase';
+import { uploadToCloudinary } from '@music-app/supabase';
 
-// Import images from assets
 const DifferentExercisesImg = require('../../assets/As different exercises.png');
 const AnchoredNotesImg = require('../../assets/With anchored notes.png');
 
@@ -660,3 +659,4 @@ const styles = StyleSheet.create({
 });
 
 export default ExerciseCreationModal;
+

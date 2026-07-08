@@ -89,7 +89,7 @@ const JitsiMeetingView: React.FC<JitsiMeetingViewProps> = ({
             iframeRef.style.height = '100%';
             iframeRef.style.width = '100%';
             iframeRef.style.border = 'none';
-            iframeRef.allow = 'camera; microphone; fullscreen; display-capture';
+            (iframeRef as any).allow = 'camera; microphone; fullscreen; display-capture';
           }
         }}
       />

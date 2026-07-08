@@ -58,6 +58,8 @@ import {
   updateRaagUpload,
   deleteRaagUpload,
   subscribeToRaagUploads,
+  subscribeToMusicItems,
+  subscribeToMusicItemUploads,
   addRaagNotation,
   getRaagNotations,
   getRaagNotationById,
@@ -989,8 +991,16 @@ const RaagDetailEnhanced: React.FC<RaagDetailEnhancedProps> = ({ collectionName:
   useEffect(() => {
     loadRaagData();
 
+    const unsub1 = subscribeToMusicItems(() => {
+      loadRaagData();
+    });
+    const unsub2 = subscribeToMusicItemUploads(() => {
+      refreshUploads();
+    });
 
     return () => {
+      unsub1();
+      unsub2();
       streamRefs.current.forEach(stream => {
         stream.getTracks().forEach(track => track.stop());
       });

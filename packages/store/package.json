@@ -9,7 +9,6 @@
   },
   "peerDependencies": {
     "@react-native-async-storage/async-storage": "*",
-    "firebase": "*",
     "react-native": "*"
   },
   "devDependencies": {

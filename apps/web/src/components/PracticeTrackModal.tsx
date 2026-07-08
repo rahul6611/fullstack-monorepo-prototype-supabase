@@ -24,8 +24,7 @@ import {
   getNotationByCompositionEntryId,
   getRaagNotationById,
 } from '../services/raagService';
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { supabase } from '../config/supabase';
 import { convertNotationDataToTableProps } from '../utils/notationHelpers';
 import NotationTableNew from './NotationTableNew';
 import type { AssignmentItem } from '../types/assignment';
@@ -179,16 +178,16 @@ const PracticeTrackModal: React.FC<PracticeTrackModalProps> = ({
         ) {
           try {
             const col = collectionName;
-            const nameQuery = query(
-              collection(db, col),
-              where('createdBy', '==', planInstructorId),
-              where('name', '==', titlePrefix),
-              limit(15),
-            );
-            const nameSnap = await getDocs(nameQuery);
-            for (const docSnap of nameSnap.docs) {
+            const { data: itemData } = await supabase
+              .from('music_items')
+              .select('id')
+              .eq('created_by', planInstructorId)
+              .eq('name', titlePrefix)
+              .limit(15);
+
+            for (const row of (itemData || [])) {
               const nEntry = await getRaagNotationById(
-                docSnap.id,
+                row.id,
                 `gatBandish_${itemId}`,
                 col,
               );

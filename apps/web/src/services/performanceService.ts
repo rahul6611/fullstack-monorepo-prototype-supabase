@@ -1,47 +1,12 @@
-import { db } from '../config/firebase';
-import {
-  collection,
-  addDoc,
-  getDocs,
-  query,
-  where,
-  orderBy,
-  serverTimestamp,
-  deleteDoc,
-  doc,
-  setDoc,
-} from 'firebase/firestore';
+import { supabase } from '../config/supabase';
 import { fetchUserData } from './userService';
+import type { PerformanceRow } from '../types/database';
 
-export interface Performance {
-  id: string;
-  submissionId?: string; // Link back to original submission
-  studentId: string;
-  studentName: string;
-  studentEmail: string;
-  instructorId: string;
-  mediaUrl: string;
-  mediaType: 'video' | 'audio';
-  fileName: string;
-  title?: string;
-  notes?: string;
-  fileSize: number;
-  assignmentTitle?: string;
-  assignmentId?: string;
-  isInstructorMedia?: boolean;
-  youtubeId?: string;
-  sharedAt: any;
-  uploadType?: string;
-  likes?: Record<string, boolean>;
-  likesCount?: number;
-  commentsCount?: number;
-  createdAt: any;
-  sourceDocPath?: string;
-}
+export type { PerformanceRow as Performance };
 
-/**
- * Share a recording to the community/performances
- */
+// ─── Share / Unshare ─────────────────────────────────────────
+
+
 export const shareRecordingToCommunity = async (
   submissionId: string,
   studentId: string,
@@ -55,88 +20,52 @@ export const shareRecordingToCommunity = async (
   uploadType?: string,
   title?: string,
   notes?: string,
-  sourceDocPath?: string
+  sourceDocPath?: string,
 ): Promise<string> => {
-  try {
-    // Get student data for name and email
-    const studentData = await fetchUserData(studentId);
-    
-    const performanceData = {
-      submissionId, // Store submissionId to track which submission was shared
-      studentId,
-      studentName: studentData?.firstName && studentData?.lastName
-        ? `${studentData.firstName} ${studentData.lastName}`
-        : studentData?.emailAddress || 'Unknown',
-      studentEmail: studentData?.emailAddress || '',
-      instructorId,
-      mediaUrl,
-      mediaType,
-      fileName,
-      title: title || '',
-      notes: notes || '',
-      fileSize,
-      assignmentTitle: assignmentTitle || '',
-      assignmentId: assignmentId || '',
-      uploadType: uploadType || 'Performance',
-      sharedAt: serverTimestamp(),
-      createdAt: serverTimestamp(),
-      sourceDocPath: sourceDocPath || '',
-    };
+  const studentData = await fetchUserData(studentId);
 
-    const docRef = doc(db, 'performances', submissionId);
-    await setDoc(docRef, performanceData, { merge: true });
-    
-    return submissionId;
-  } catch (error) {
+  const row: Omit<PerformanceRow, 'created_at' | 'updated_at'> = {
+    id: submissionId,
+    submission_id: submissionId,
+    student_id: studentId,
+    student_name:
+      studentData?.firstName && studentData?.lastName
+        ? `${studentData.firstName} ${studentData.lastName}`
+        : studentData?.emailAddress ?? 'Unknown',
+    student_email: studentData?.emailAddress ?? '',
+    instructor_id: instructorId,
+    media_url: mediaUrl,
+    media_type: mediaType,
+    file_name: fileName,
+    title: title ?? '',
+    notes: notes ?? '',
+    file_size: fileSize,
+    assignment_title: assignmentTitle ?? '',
+    assignment_id: assignmentId ?? '',
+    upload_type: uploadType ?? 'Performance',
+    is_instructor_media: false,
+    youtube_id: null,
+    source_doc_path: sourceDocPath ?? null,
+    likes: {},
+    likes_count: 0,
+    comments_count: 0,
+    shared_at: new Date().toISOString(),
+  };
+
+  const { error } = await supabase
+    .from('performances')
+    .upsert(row, { onConflict: 'id' });
+
+  if (error) {
     console.error('Error sharing recording to community:', error);
     throw error;
   }
+
+  return submissionId;
 };
 
 /**
- * Get all performances shared to community
- * This will show all shared recordings for an instructor and their students
- */
-export const getCommunityPerformances = async (
-  instructorId?: string
-): Promise<Performance[]> => {
-  try {
-    let q;
-    if (instructorId) {
-      // Get performances for a specific instructor's students
-      q = query(
-        collection(db, 'performances'),
-        where('instructorId', '==', instructorId),
-        orderBy('sharedAt', 'desc')
-      );
-    } else {
-      // Get all performances
-      q = query(
-        collection(db, 'performances'),
-        orderBy('sharedAt', 'desc')
-      );
-    }
-
-    const querySnapshot = await getDocs(q);
-    const performances: Performance[] = [];
-    querySnapshot.forEach((docSnap) => {
-      const data = docSnap.data() as Record<string, unknown>;
-      performances.push({
-        id: docSnap.id,
-        ...data,
-      } as Performance);
-    });
-
-    return performances;
-  } catch (error) {
-    console.error('Error getting community performances:', error);
-    throw error;
-  }
-};
-
-/**
- * Share instructor media to the community
- * This makes the media visible to all instructor's students
+ * Firebase: addDoc / setDoc for instructor media
  */
 export const shareInstructorMediaToCommunity = async (
   instructorId: string,
@@ -149,193 +78,174 @@ export const shareInstructorMediaToCommunity = async (
   uploadType: string = 'Instruction',
   title?: string,
   notes?: string,
-  sourceDocPath?: string
+  sourceDocPath?: string,
 ): Promise<string> => {
-  try {
-    // Get instructor data for name
-    const instructorData = await fetchUserData(instructorId);
-    
-    const performanceData = {
-      submissionId: submissionId || '',
-      studentId: '', // Empty for instructor media
-      studentName: instructorData?.firstName && instructorData?.lastName
-        ? `${instructorData.firstName} ${instructorData.lastName} (Instructor)`
-        : instructorData?.emailAddress || 'Instructor',
-      studentEmail: instructorData?.emailAddress || '',
-      instructorId,
-      mediaUrl,
-      mediaType,
-      fileName,
-      title: title || '',
-      notes: notes || '',
-      fileSize,
-      assignmentTitle: '',
-      assignmentId: '',
-      uploadType: uploadType,
-      isInstructorMedia: true, // Flag to identify instructor-shared media
-      youtubeId: youtubeId || '',
-      sharedAt: serverTimestamp(),
-      createdAt: serverTimestamp(),
-      sourceDocPath: sourceDocPath || '',
-    };
+  const instructorData = await fetchUserData(instructorId);
 
-    if (submissionId) {
-      const docRef = doc(db, 'performances', submissionId);
-      await setDoc(docRef, performanceData, { merge: true });
-      return submissionId;
-    } else {
-      const docRef = await addDoc(collection(db, 'performances'), performanceData);
-      return docRef.id;
-    }
-  } catch (error) {
-    console.error('Error sharing instructor media to community:', error);
+  const row: Omit<PerformanceRow, 'id' | 'created_at' | 'updated_at'> = {
+    submission_id: submissionId ?? null,
+    student_id: null,
+    student_name:
+      instructorData?.firstName && instructorData?.lastName
+        ? `${instructorData.firstName} ${instructorData.lastName} (Instructor)`
+        : instructorData?.emailAddress ?? 'Instructor',
+    student_email: instructorData?.emailAddress ?? '',
+    instructor_id: instructorId,
+    media_url: mediaUrl,
+    media_type: mediaType,
+    file_name: fileName,
+    title: title ?? '',
+    notes: notes ?? '',
+    file_size: fileSize,
+    assignment_title: '',
+    assignment_id: '',
+    upload_type: uploadType,
+    is_instructor_media: true,
+    youtube_id: youtubeId ?? null,
+    source_doc_path: sourceDocPath ?? null,
+    likes: {},
+    likes_count: 0,
+    comments_count: 0,
+    shared_at: new Date().toISOString(),
+  };
+
+  if (submissionId) {
+    const { error } = await supabase
+      .from('performances')
+      .upsert({ ...row, id: submissionId }, { onConflict: 'id' });
+    if (error) throw error;
+    return submissionId;
+  }
+
+  const { data, error } = await supabase
+    .from('performances')
+    .insert(row)
+    .select('id')
+    .single();
+
+  if (error) {
+    console.error('Error sharing instructor media:', error);
     throw error;
   }
+
+  return data.id;
+};
+
+// ─── Query Operations ─────────────────────────────────────────
+
+
+export const getCommunityPerformances = async (
+  instructorId?: string,
+): Promise<PerformanceRow[]> => {
+  let query = supabase
+    .from('performances')
+    .select('*')
+    .order('shared_at', { ascending: false });
+
+  if (instructorId) {
+    query = query.eq('instructor_id', instructorId);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    console.error('Error getting community performances:', error);
+    throw error;
+  }
+
+  return data ?? [];
 };
 
 /**
- * Get performances for a specific student
+ * Firebase: query(collection(db,'performances'), where('studentId','==',studentId))
  */
 export const getStudentPerformances = async (
-  studentId: string
-): Promise<Performance[]> => {
-  try {
-    const q = query(
-      collection(db, 'performances'),
-      where('studentId', '==', studentId),
-      orderBy('sharedAt', 'desc')
-    );
+  studentId: string,
+): Promise<PerformanceRow[]> => {
+  const { data, error } = await supabase
+    .from('performances')
+    .select('*')
+    .eq('student_id', studentId)
+    .order('shared_at', { ascending: false });
 
-    const querySnapshot = await getDocs(q);
-    const performances: Performance[] = [];
-    
-    querySnapshot.forEach((docSnap) => {
-      const data = docSnap.data() as Record<string, unknown>;
-      performances.push({
-        id: docSnap.id,
-        ...data,
-      } as Performance);
-    });
-
-    return performances;
-  } catch (error) {
+  if (error) {
     console.error('Error getting student performances:', error);
     throw error;
   }
+
+  return data ?? [];
 };
 
-/**
- * Check if a submission has already been shared to community
- */
+
 export const isSubmissionShared = async (
   submissionId: string,
-  studentId: string
+  _studentId: string,
 ): Promise<boolean> => {
-  try {
-    const q = query(
-      collection(db, 'performances'),
-      where('studentId', '==', studentId)
-    );
+  const { data, error } = await supabase
+    .from('performances')
+    .select('id')
+    .eq('submission_id', submissionId)
+    .limit(1);
 
-    const querySnapshot = await getDocs(q);
-    
-    // Check if any performance has the same submissionId or mediaUrl
-    for (const doc of querySnapshot.docs) {
-      const data = doc.data();
-      // We can check by submissionId if we store it, or by mediaUrl
-      // For now, we'll check by mediaUrl since we don't store submissionId
-      // But we should add submissionId to the performance document
-      if (data.submissionId === submissionId) {
-        return true;
-      }
-    }
-    
-    return false;
-  } catch (error) {
+  if (error) {
     console.error('Error checking if submission is shared:', error);
     return false;
   }
+
+  return (data?.length ?? 0) > 0;
 };
 
-/**
- * Get all shared submission IDs for a student
- */
+
 export const getSharedSubmissionIds = async (
-  studentId: string
+  studentId: string,
 ): Promise<Set<string>> => {
-  try {
-    const q = query(
-      collection(db, 'performances'),
-      where('studentId', '==', studentId)
-    );
+  const { data, error } = await supabase
+    .from('performances')
+    .select('submission_id')
+    .eq('student_id', studentId);
 
-    const querySnapshot = await getDocs(q);
-    const sharedIds = new Set<string>();
-    
-    querySnapshot.forEach((docSnap) => {
-      const data = docSnap.data();
-      if (data.submissionId) {
-        sharedIds.add(data.submissionId);
-      }
-    });
-
-    return sharedIds;
-  } catch (error) {
+  if (error) {
     console.error('Error getting shared submission IDs:', error);
     return new Set();
   }
+
+  const ids = new Set<string>();
+  data?.forEach((row) => {
+    if (row.submission_id) ids.add(row.submission_id);
+  });
+  return ids;
 };
 
-/**
- * Get all shared submission IDs for an instructor
- */
+
 export const getSharedSubmissionIdsByInstructor = async (
-  instructorId: string
+  instructorId: string,
 ): Promise<Set<string>> => {
-  try {
-    const q = query(
-      collection(db, 'performances'),
-      where('instructorId', '==', instructorId)
-    );
+  const { data, error } = await supabase
+    .from('performances')
+    .select('submission_id')
+    .eq('instructor_id', instructorId);
 
-    const querySnapshot = await getDocs(q);
-    const sharedIds = new Set<string>();
-
-    querySnapshot.forEach((docSnap) => {
-      const data = docSnap.data();
-      if (data.submissionId) {
-        sharedIds.add(data.submissionId);
-      }
-    });
-
-    return sharedIds;
-  } catch (error) {
+  if (error) {
     console.error('Error getting shared submission IDs for instructor:', error);
     return new Set();
   }
+
+  const ids = new Set<string>();
+  data?.forEach((row) => {
+    if (row.submission_id) ids.add(row.submission_id);
+  });
+  return ids;
 };
 
-/**
- * Unshare a recording from the community
- */
-export const unshareFromCommunity = async (
-  submissionId: string
-): Promise<void> => {
-  try {
-    const q = query(
-      collection(db, 'performances'),
-      where('submissionId', '==', submissionId)
-    );
 
-    const querySnapshot = await getDocs(q);
-    const deletePromises = querySnapshot.docs.map((docSnap) =>
-      deleteDoc(doc(db, 'performances', docSnap.id))
-    );
+export const unshareFromCommunity = async (submissionId: string): Promise<void> => {
+  const { error } = await supabase
+    .from('performances')
+    .delete()
+    .eq('submission_id', submissionId);
 
-    await Promise.all(deletePromises);
-  } catch (error) {
+  if (error) {
     console.error('Error unsharing from community:', error);
     throw error;
   }
 };
-

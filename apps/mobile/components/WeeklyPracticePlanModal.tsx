@@ -17,11 +17,11 @@ import {
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAuthStore } from '@music-app/store';
 import { useTheme } from '@music-app/store';
-import { getAllRaags, getGatBandishEntries, type RaagData, type GatBandishEntry } from '@music-app/firebase';
-import { getAllExercises, type ExerciseData } from '@music-app/firebase';
-import { getAllExerciseCollections, type ExerciseCollectionData } from '@music-app/firebase';
-import { getSharedItemIdsForStudent, getSharedItemIdsForInstructor } from '@music-app/firebase';
-import { fetchUserData } from '@music-app/firebase';
+import { getAllRaags, getGatBandishEntries, type RaagData, type GatBandishEntry } from '@music-app/supabase';
+import { getAllExercises, type ExerciseData } from '@music-app/supabase';
+import { getAllExerciseCollections, type ExerciseCollectionData } from '@music-app/supabase';
+import { getSharedItemIdsForStudent, getSharedItemIdsForInstructor } from '@music-app/supabase';
+import { fetchUserData } from '@music-app/supabase';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
@@ -1337,3 +1337,4 @@ const styles = StyleSheet.create({
 });
 
 export default WeeklyPracticePlanModal;
+

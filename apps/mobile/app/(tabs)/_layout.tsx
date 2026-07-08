@@ -4,11 +4,10 @@ import { View, Platform, useWindowDimensions, Text, Pressable } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '@music-app/store';
 import { useEffect, useState } from 'react';
-import { fetchUserData } from '@music-app/firebase';
+import { fetchUserData } from '@music-app/supabase';
 import { useTheme } from '@music-app/store';
 import { Sidebar } from '../../components/layout/Sidebar';
-import { signOut } from 'firebase/auth';
-import { auth } from '@music-app/firebase';
+import { supabase } from '@music-app/supabase';
 
 export default function TabsLayout() {
   const { user, isLoading } = useAuthStore();
@@ -56,7 +55,7 @@ export default function TabsLayout() {
 
   const handleLogout = async () => {
     try {
-      await signOut(auth);
+      await supabase.auth.signOut();
       router.replace('/(auth)/login');
     } catch (e) {
       console.error(e);

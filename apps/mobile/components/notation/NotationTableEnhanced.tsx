@@ -33,7 +33,7 @@ const PhoneticDotChar = ({ char, color }: { char: string, color: string }) => (
       height: 2.5,
       borderRadius: 1.25,
       backgroundColor: color,
-      marginTop: 2, // Added space between character and dot
+      marginTop: 2,
     }} />
   </View>
 );
@@ -221,7 +221,6 @@ const renderToken = (
   isSmall: boolean = false,
 ): React.ReactNode => {
   if (typeof token === 'string') {
-    // If string contains notation markers, parse it
     if (token.includes('/') || token.includes('(')) {
        const parsed = parseNestedMusicInput(token);
        if (parsed.length > 0) {
@@ -255,7 +254,6 @@ const renderToken = (
   const content = token.content || [];
 
   if (t === '/md') {
-    // Meend (Top Arc) - Premium fluid slur
     return (
       <View style={{ alignItems: 'center', width: '100%', paddingTop: 4 }}>
         <View style={{
@@ -282,7 +280,6 @@ const renderToken = (
   }
 
   if (t === '/gh') {
-    // Ghasit (Straight line with side ticks)
     return (
       <View style={{ alignItems: 'center', width: '100%', paddingTop: 6 }}>
         <View style={{
@@ -291,7 +288,6 @@ const renderToken = (
           backgroundColor: '#000',
           position: 'relative',
         }}>
-          {/* Side Ticks */}
           <View style={{ position: 'absolute', left: 0, top: 0, width: 2, height: 8, backgroundColor: '#000' }} />
           <View style={{ position: 'absolute', right: 0, top: 0, width: 2, height: 8, backgroundColor: '#000' }} />
         </View>
@@ -307,7 +303,6 @@ const renderToken = (
   }
 
   if (t === '/mu') {
-    // Murki (Wavy approximation)
     return (
       <View style={{ alignItems: 'center', width: '100%' }}>
         <View style={{
@@ -334,7 +329,6 @@ const renderToken = (
   }
 
   if (t === '/aa') {
-    // Aandolan (Top arc with italic S symbol)
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
         <View style={{ alignItems: 'center' }}>
@@ -363,7 +357,6 @@ const renderToken = (
   }
 
   if (t === '(') {
-    // Khatka / Phrases (Bottom Arc) - Premium fluid slur
     return (
       <View style={{ alignItems: 'center', width: '100%', paddingBottom: 4 }}>
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingHorizontal: 2 }}>
@@ -410,7 +403,6 @@ const renderToken = (
   }
 
   if (t === '/ch') {
-    // Chhand Style (Box/Bracket around notes)
     return (
       <View style={{ 
         borderWidth: 2, 
@@ -568,7 +560,6 @@ export default function NotationTableEnhanced({
     <View style={[styles.container, { borderColor: theme.border, backgroundColor: isDark ? '#111' : '#fff' }]}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View>
-          {/* Header Row */}
           {!hideHeader && (
             <View style={styles.row}>
               <View style={[styles.labelCell, { backgroundColor: '#80CBC4', borderColor: theme.border }]}>
@@ -601,10 +592,8 @@ export default function NotationTableEnhanced({
             </View>
           )}
 
-          {/* Sections and Rows */}
           {sections.map((section, sIdx) => (
             <View key={sIdx} style={styles.sectionContainer}>
-              {/* Spanned Label Cell with Drag Handle */}
               <View style={[styles.labelCell, { backgroundColor: '#ffffff', borderColor: theme.border, flexDirection: 'row', paddingHorizontal: 4 }]}>
                 <View style={{ marginRight: 4 }}>
                   <MaterialIcons name="drag-indicator" size={18} color="#9ca3af" />
@@ -614,7 +603,6 @@ export default function NotationTableEnhanced({
                 </Text>
               </View>
               
-              {/* Rows Column */}
               <View style={[styles.rowsColumn, { backgroundColor: '#f5f5f5' }]}>
                 {section.rows.map((row, rIdx) => (
                   <View key={row.key} style={styles.row}>
@@ -627,10 +615,9 @@ export default function NotationTableEnhanced({
                           getBeatColStyle(cIdx + 1)
                         ]}
                       >
-                        <NotationCell content={cell.cells || []} isDark={isDark} />
+                        <NotationCell content={cell.cells || []} />
                       </View>
                     ))}
-                    {/* Fill empty beats if needed */}
                     {row.cells.length < beatsPerCycle && Array.from({ length: beatsPerCycle - row.cells.length }).map((_, i) => {
                       const beat = row.cells.length + i + 1;
                       return (
@@ -648,7 +635,6 @@ export default function NotationTableEnhanced({
                 ))}
               </View>
 
-              {/* Action Column */}
               {(onDuplicateSection || onEditSection || onDeleteSection) && (
                 <View style={[styles.actionCell, { backgroundColor: '#ffffff', borderColor: theme.border }]}>
                   <TouchableOpacity onPress={() => setActiveMenuIndex(sIdx)}>
@@ -661,7 +647,6 @@ export default function NotationTableEnhanced({
         </View>
       </ScrollView>
 
-      {/* Action Menu Modal */}
       <Modal
         visible={activeMenuIndex !== null}
         transparent={true}

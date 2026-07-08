@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@music-app/store';
-import { fetchUserData } from '@music-app/firebase';
+import { fetchUserData } from '@music-app/supabase';
 import type { UserPreferences } from '@music-app/types';
 
 export function useUserPreferences() {
@@ -42,3 +42,4 @@ export function useUserPreferences() {
     loading
   };
 }
+

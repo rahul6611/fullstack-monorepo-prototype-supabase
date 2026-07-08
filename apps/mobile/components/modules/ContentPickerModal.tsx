@@ -15,8 +15,8 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 
 const { width } = Dimensions.get('window');
 import { useTheme } from '@music-app/store';
-import { getAllRaags, getGatBandishEntries } from '@music-app/firebase';
-import { getAllExerciseCollections } from '@music-app/firebase';
+import { getAllRaags, getGatBandishEntries } from '@music-app/supabase';
+import { getAllExerciseCollections } from '@music-app/supabase';
 import { ModuleContentItem, ModuleContentItemType } from '@music-app/types';
 
 interface LibraryItem {
@@ -353,3 +353,4 @@ const styles = StyleSheet.create({
 });
 
 export default ContentPickerModal;
+

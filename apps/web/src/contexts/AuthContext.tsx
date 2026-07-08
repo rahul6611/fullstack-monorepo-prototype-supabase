@@ -1,11 +1,15 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import type {ReactNode} from 'react';
-import type { User } from 'firebase/auth';
-import { onAuthStateChanged, signInWithEmailAndPassword, signInWithCustomToken, signOut } from 'firebase/auth';
-import { auth } from '../config/firebase';
+import type { ReactNode } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { supabase } from '../config/supabase';
+
+export interface CustomUser extends User {
+  uid: string;
+  displayName?: string | null;
+}
 
 interface AuthContextType {
-  currentUser: User | null;
+  currentUser: CustomUser | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signInWithCustomToken: (token: string) => Promise<void>;
@@ -23,28 +27,51 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentUser, setCurrentUser] = useState<CustomUser | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const mapUser = (u: User | null): CustomUser | null => {
+    if (!u) return null;
+    return { 
+      ...u, 
+      uid: u.id, 
+      displayName: u.user_metadata?.full_name || u.email?.split('@')[0] || 'Musiki User' 
+    };
+  };
+
   const signIn = async (email: string, password: string) => {
-    await signInWithEmailAndPassword(auth, email, password);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
   };
 
   const signInWithCustomTokenFn = async (token: string) => {
-    await signInWithCustomToken(auth, token);
+    const { error } = await supabase.auth.setSession({
+      access_token: token,
+      refresh_token: '',
+    });
+    if (error) throw error;
   };
 
   const logout = async () => {
-    await signOut(auth);
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
   };
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setCurrentUser(user);
+    // Initial session check
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setCurrentUser(mapUser(session?.user ?? null));
       setLoading(false);
     });
 
-    return unsubscribe;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setCurrentUser(mapUser(session?.user ?? null));
+      setLoading(false);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
   const value = {
@@ -57,4 +84,3 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
-

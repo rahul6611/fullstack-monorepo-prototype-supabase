@@ -5,7 +5,6 @@ import Constants from 'expo-constants';
 import { Asset } from 'expo-asset';
 import * as FileSystem from 'expo-file-system/legacy';
 
-// Configure how notifications are handled when the app is in the foreground
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldPlaySound: true,
@@ -38,7 +37,6 @@ if (Platform.OS !== 'web') {
   ]);
 }
 
-// Setup Android Channel
 if (Platform.OS === 'android') {
   Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     name: 'Practice Reminders',
@@ -72,10 +70,8 @@ export const schedulePracticeReminder = async (
   const hasPermission = await requestNotificationPermissions();
   if (!hasPermission) return null;
 
-  // Clear existing reminders to avoid duplicates
   await cancelAllScheduledNotifications();
 
-  // Robust remote image handling for iOS
   let localImgUri = 'https://res.cloudinary.com/dtdotmher/image/upload/v1776145182/ucdzlbgkw7cqxcvdlenp.jpg';
   
   if (Platform.OS === 'ios') {
@@ -103,10 +99,7 @@ export const schedulePracticeReminder = async (
       color: '#ef4444', 
       badge: 1,
       interruptionLevel: 'timeSensitive',
-      // Android
-      largeIcon: 'https://res.cloudinary.com/dtdotmher/image/upload/v1776145182/ucdzlbgkw7cqxcvdlenp.jpg',
       vibrate: [0, 250, 250, 250],
-      // iOS
       attachments: [
         {
           identifier: 'practice-reminder-img',
@@ -157,7 +150,6 @@ export const triggerInstantNotification = async () => {
       color: '#ef4444',
       badge: 1,
       interruptionLevel: 'timeSensitive',
-      largeIcon: imgRemoteUrl, 
       vibrate: [0, 250, 250, 250],
       attachments: [
         {
@@ -238,16 +230,12 @@ export async function registerForPushNotificationsAsync() {
   return token;
 }
 
-/**
- * Handler for notifications received while the app is in the foreground.
- */
+
 export function addNotificationReceivedListener(callback: (notification: Notifications.Notification) => void) {
   return Notifications.addNotificationReceivedListener(callback);
 }
 
-/**
- * Handler for when a user interacts with a notification (taps it).
- */
+
 export function addNotificationResponseReceivedListener(callback: (response: Notifications.NotificationResponse) => void) {
   return Notifications.addNotificationResponseReceivedListener(callback);
 }

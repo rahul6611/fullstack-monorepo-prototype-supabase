@@ -18,11 +18,11 @@ import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@music-app/store';
 import { useAuthStore } from '@music-app/store';
-import { getModulesForInstructor, getStudentAssignedModules } from '@music-app/firebase';
-import { getInstructorStudents, fetchUserData } from '@music-app/firebase';
+import { getModulesForInstructor, getStudentAssignedModules, getModulesByIds } from '@music-app/supabase';
+import { getInstructorStudents, fetchUserData } from '@music-app/supabase';
 import { Module, ModuleDifficultyLevel } from '@music-app/types';
 import type { StudentUser } from '@music-app/types';
-import { deleteModule } from '@music-app/firebase';
+import { deleteModule } from '@music-app/supabase';
 import DeleteConfirmationModal from '../../components/library/DeleteConfirmationModal';
 import ShareWithStudentsModal from '../../components/library/ShareWithStudentsModal';
 
@@ -59,11 +59,12 @@ export default function ModulesScreen() {
           getModulesForInstructor(authUser.uid),
           getInstructorStudents(authUser.uid)
         ]);
-        setModules(fetchedModules);
+        setModules(fetchedModules as any);
         setStudents(fetchedStudents);
       } else {
-        const fetchedModules = await getStudentAssignedModules(authUser.uid);
-        setModules(fetchedModules);
+        const assignedIds = await getStudentAssignedModules(authUser.uid);
+        const fetchedModules = await getModulesByIds(assignedIds);
+        setModules(fetchedModules as any);
       }
     } catch (error) {
       console.error('Error loading module data:', error);
@@ -570,3 +571,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+

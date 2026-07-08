@@ -13,16 +13,12 @@ import {
   getGatBandishEntries, 
   getNotationByCompositionEntryId, 
   getRaagNotationById 
-} from '@music-app/firebase';
+} from '@music-app/supabase';
 import { 
-  startAudioRecording, 
-  stopAudioRecording, 
   processCapturedMedia, 
   MediaType, 
   UploadProgress 
-} from '@music-app/firebase';
-import { db } from '@music-app/firebase';
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
+} from '@music-app/supabase';
 import { parseNestedMusicInput } from '@music-app/utils';
 import NotationTableEnhanced from './notation/NotationTableEnhanced';
 import type { AssignmentItem } from '@music-app/types';
@@ -180,7 +176,7 @@ const PracticeTrackModal: React.FC<PracticeTrackModalProps> = ({
                  nEntry.notationData.swarText || nEntry.notationData.notation
                );
               blocks.push({
-                id: nEntry.id,
+                id: nEntry.id || '',
                 name: assignment.title || 'Composition',
                 taal: nEntry.notationData.taal || '',
                 compositionType: '',
@@ -224,7 +220,7 @@ const PracticeTrackModal: React.FC<PracticeTrackModalProps> = ({
            notations.forEach(n => {
               if (n.notationData?.notationRows?.length) {
                 blocks.push({
-                  id: n.id,
+                  id: n.id || '',
                   name: n.notationData.compositionName || 'Notation',
                   taal: n.notationData.taal || '',
                   compositionType: '',
@@ -714,3 +710,4 @@ const styles = StyleSheet.create({
 });
 
 export default PracticeTrackModal;
+

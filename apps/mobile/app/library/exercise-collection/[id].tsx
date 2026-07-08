@@ -27,8 +27,8 @@ import {
   deleteExerciseCollection,
   CollectionExerciseItem,
   ExerciseCollectionData
-} from '@music-app/firebase';
-import { fetchUserData } from '@music-app/firebase';
+} from '@music-app/supabase';
+import { fetchUserData } from '@music-app/supabase';
 import DeleteConfirmationModal from '../../../components/library/DeleteConfirmationModal';
 import ShareWithStudentsModal from '../../../components/library/ShareWithStudentsModal';
 import ExerciseCreationModal from '../../../components/library/ExerciseCreationModal';

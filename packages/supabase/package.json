@@ -1,5 +1,5 @@
 {
-  "name": "@music-app/firebase",
+  "name": "@music-app/supabase",
   "version": "1.0.0",
   "private": true,
   "main": "./src/index.ts",
@@ -8,7 +8,9 @@
     "@music-app/store": "*",
     "@music-app/types": "*",
     "@music-app/utils": "*",
-    "firebase": "^12.11.0"
+    "@supabase/supabase-js": "^2.43.0",
+    "expo-sqlite": "~15.0.3",
+    "@react-native-community/netinfo": "11.4.1"
   },
   "peerDependencies": {
     "@react-native-async-storage/async-storage": "*",
